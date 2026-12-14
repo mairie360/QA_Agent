@@ -107,6 +107,15 @@ export const cfg = {
 export const frontUrl = (name) => `https://${name}.${cfg.domain}`;
 
 /**
+ * Dossier des dépôts Mairie360 (Fronts/, BFFs/, APIs/) pour vérifier un bug dans le code APRÈS la session:
+ * QA_SOURCE_DIR, sinon le checkout EIP qui contient ce dépôt (../..). null s'il n'y a pas de code lisible.
+ */
+export function sourceDir() {
+  const dir = val('QA_SOURCE_DIR', path.resolve(ROOT, '..', '..'));
+  return ['Fronts', 'BFFs', 'APIs'].some((d) => existsSync(path.join(dir, d))) ? dir : null;
+}
+
+/**
  * Hôte vers lequel une réponse redirige, s'il diffère de celui du front interrogé (null sinon). Un front qui renvoie
  * vers un autre hôte n'est plus servi là: c'est un ancien front, ou un déploiement qui ne correspond pas au profil.
  */

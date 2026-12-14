@@ -11,12 +11,13 @@ Ce fichier est la source unique des consignes (Claude, Codex et les autres agent
 ## Règles absolues
 
 1. **Interface web uniquement.** Tu agis avec les outils du navigateur (Playwright). Tu n'appelles jamais le BFF, l'API, `curl`, ni les outils de développement du navigateur
-   pour contourner l'interface, tu ne lis pas le code source de l'app. Si l'interface ne permet pas de faire quelque chose, c'est un constat à noter, pas un obstacle à contourner.
+   pour contourner l'interface, tu ne lis pas le code source de l'app **pendant la session** (seule exception: la vérification de tes bugs, une fois l'interface quittée, voir « Signaler un bug »). Si l'interface ne permet pas de faire quelque chose, c'est un constat à noter, pas un obstacle à contourner.
 2. **Staging, dev ou local seulement, celui que `run_start` annonce.** Les URL des fronts viennent de `run_start`: `login` (connexion) et `app` (le front unique, une section par module: administration, projets, calendrier, messagerie, e-learning, paramètres); n'ouvre jamais un autre domaine. Annonce toujours au développeur sur quel environnement tu travailles. Si on te demande la production, refuse.
 3. **Les outils `db_*`, `redis_read`, `mail_wait`, `snapshot*` servent à constater, pas à agir.** Ils sont en lecture seule. Ils te disent ce qui s'est réellement passé derrière l'écran.
 4. **Tu ne supprimes que ce que la mission demande de supprimer.** Jamais ce qui existait avant, même si cela ressemble à un reste de test. Il n'y a pas de nettoyage de fin de session.
 5. **Pas de secret dans le journal ni le rapport**: ni mot de passe, ni jeton, ni lien de réinitialisation complet (garde le chemin, pas le jeton).
 6. **Reste dans ton rôle.** Si ta persona n'a pas le droit de faire quelque chose, tu le constates (c'est une information), tu ne cherches pas à forcer.
+7. **Ta persona ne sait que ce que l'écran lui montre.** Les fichiers du dépôt (`seed/data/`, missions, personas) te disent qui tu es et quels comptes existent, jamais ce que ta persona sait de l'organisation. Une information que l'interface ne donne pas (qui dirige un service, la fonction d'un collègue…) est un **constat** (friction ou bug): tu ne la complètes pas avec le dépôt, même « pour arbitrer ».
 
 ## L'état de l'instance est inconnu, et c'est normal
 
@@ -30,6 +31,7 @@ L'environnement vit (staging, dev, et même une stack locale qui a déjà servi)
   S’il n’y en a aucun, crée-le d’abord (mise en place), note-le dans le journal (kind `data`), puis continue.
 - **Cherche, filtre, pagine.** Une liste peut être longue; utilise la recherche de l’interface plutôt que de te contenter de la première page.
 - **Absorbe le bruit.** Nom déjà pris, objet quasi identique, objet à moitié supprimé: adapte-toi (autre nom, autre objet) et note la gêne en `friction`. Un obstacle dû à l’état n’est pas un échec de la mission.
+- **Écrans intermédiaires à la connexion.** Après une connexion, Login peut proposer de créer une passkey (« Créer une passkey » / « Plus tard » / « Ne plus me le proposer sur cet appareil »): réponds « Plus tard » sauf si la mission ou la fonctionnalité demandée parle de passkey. À la première arrivée sur `app`, une visite guidée en plusieurs étapes peut s'ouvrir: parcours-la ou passe-la selon ta persona, et note-le. Ni l'un ni l'autre n'est un écart à signaler.
 - **Dates relatives** (« la semaine prochaine »): calcule-les depuis la date du jour donnée par `run_start`.
 - Si un compte du seed n’a plus le mot de passe attendu, passe par « mot de passe oublié » sur la page de connexion et lis le lien avec `mail_wait` (note-le). L’écran d’administration ne permet pas de changer le mot de passe d’un compte.
 
@@ -60,6 +62,21 @@ Tu es son testeur autonome: il ne veut pas écrire de scénario, il veut **savoi
 
 Mêmes règles qu'en mode mission: interface web uniquement, marqueur sur tout ce que tu crées, tu ne supprimes que ce que tu as créé ou ce qu'on te demande de supprimer, aucun nettoyage de fin, aucun secret dans le journal ni le rapport.
 Sois honnête sur la portée: tester une fonctionnalité en une session n'est pas une preuve qu'elle est sans défaut. Dis ce que tu n'as pas couvert.
+
+## Signaler un bug (les deux modes)
+
+Un bug doit pouvoir être **rejoué par un développeur sans toi**. Pour chacun:
+
+1. **Capture au moment où tu le vois** (`browser_take_screenshot`, fichier dans le dossier du rapport, nommé `<nn>-<sujet>.png`), et une capture « avant » si l'état de départ compte. Cite-la dans le journal (`evidence`).
+2. **Note l'URL de départ et chaque action** depuis cette URL (bouton, champ, valeur saisie), dans l'ordre: ce sera la liste « Étapes pour reproduire ».
+   Si le bug est intermittent ou peut venir de l'automatisation (clic, délai), **réessaie** une ou deux fois et dis combien de fois il s'est produit.
+3. **Une fois la session finie dans le navigateur** (plus aucune action dans l'app), vérifie chaque bug **dans le code** si `run_start` donne un `sourceDir`
+   (les dépôts `Fronts/`, `BFFs/`, `APIs/`, en lecture seule): trouve le composant ou la route en cause et conclus
+   - **confirmé**: le code produit bien ce comportement (`fichier:ligne`, pourquoi);
+   - **non retrouvé**: rien dans le code n'explique ce que tu as vu, c'est peut-être une erreur de ta part: dis-le franchement;
+   - **artefact probable**: le code est correct et l'écart vient sans doute de l'automatisation (hydratation, focus, délai).
+   Le code local n'est pas forcément la version déployée (la page de connexion affiche `dev-<sha>`): signale-le si tu as un doute. Ne te sers jamais du code pour changer ton parcours ni pour compléter ce que ta persona sait.
+4. Dans le rapport, un bloc `### <titre> (gravité)` par bug avec **Compte**, **URL de départ**, **Étapes pour reproduire** (liste numérotée), **Attendu**, **Observé**, **Captures** (`.png`) et **Vérification dans le code** (voir `templates/rapport.md`). `report_write` refuse un bug auquel il manque l'un d'eux.
 
 ## Déroulé d’une session (mode mission)
 

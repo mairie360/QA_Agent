@@ -34,7 +34,13 @@ const call = async (name, args = {}) => {
   return { isError: !!res.isError, text, json };
 };
 
-const tools = (await client.listTools()).tools.map((t) => t.name);
+const listed = (await client.listTools()).tools;
+const tools = listed.map((t) => t.name);
+// Les outils servent sur staging, dev et local: aucune description ne doit fixer l'environnement à staging.
+check('descriptions d’outils sans environnement figé', !listed.some((t) => /(base( de)?|envoyé par|du seed) \(?staging/.test(t.description)), listed.filter((t) => /(base( de)?|envoyé par|du seed) \(?staging/.test(t.description)).map((t) => t.name).join(', '));
+// Plus de route d'administration pour changer un mot de passe: l'agent passe par « Mot de passe oublié ».
+const seedTool = listed.find((t) => t.name === 'seed_account');
+check('seed_account: récupération par « mot de passe oublié »', /oublié/.test(seedTool.description) && !/réinitialise le mot de passe depuis l’écran d’administration/.test(seedTool.description));
 check('outils exposés', ['run_start', 'run_alias', 'journal', 'db_query', 'redis_read', 'mail_wait', 'snapshot', 'snapshot_diff', 'report_write'].every((t) => tools.includes(t)), tools.join(', '));
 check('aucun outil d’écriture applicative', !tools.some((t) => /create|update|delete|write_db|exec/.test(t.replace('report_write', ''))));
 
@@ -59,9 +65,20 @@ check('db_query refuse plusieurs instructions', multi.isError && /Une seule inst
 const bad = await call('report_write', { markdown: `# Rapport\n\n## Verdict\n${'x'.repeat(250)}` });
 check('report_write refuse un rapport incomplet', !bad.isError && bad.json.ok === false && bad.json.missing.length === REQUIRED_SECTIONS.length - 1);
 
-const full = REQUIRED_SECTIONS.map((s) => `## ${s}\nContenu de test.`).join('\n\n') + '\n'.repeat(1) + 'x'.repeat(200);
+const body = (s) => (s === 'Bugs et incohérences' ? 'Aucun bug constaté.' : 'Contenu de test.');
+const full = REQUIRED_SECTIONS.map((s) => `## ${s}\n${body(s)}`).join('\n\n') + '\n'.repeat(1) + 'x'.repeat(200);
 const good = await call('report_write', { markdown: full });
 check('report_write accepte un rapport complet', good.json.ok === true, good.json.path);
+
+// Chaque bug doit permettre au développeur de le rejouer: URL de départ, étapes, captures, vérification dans le code.
+const withBug = (bug) => full.replace('## Bugs et incohérences\nAucun bug constaté.', `## Bugs et incohérences\n${bug}`);
+const looseBug = await call('report_write', { markdown: withBug('- Premier clic perdu sur le menu (majeur)') });
+check('bug en vrac refusé', looseBug.json.ok === false && looseBug.json.bugs?.length === 1, JSON.stringify(looseBug.json.bugs));
+const thinBug = await call('report_write', { markdown: withBug('### Premier clic perdu (majeur)\n- **Attendu**: navigue\n- **Observé**: rien') });
+check('bug sans URL, étapes, captures ni vérification du code refusé', thinBug.json.ok === false && ['URL de départ', 'Étapes pour reproduire', 'Captures', 'Vérification dans le code'].every((f) => thinBug.json.bugs[0].missing.includes(f)), thinBug.json.bugs?.[0]?.missing.join(', '));
+const fullBug = await call('report_write', { markdown: withBug('### Premier clic perdu (majeur)\n- **Compte**: nouvel-arrivant (User)\n- **URL de départ**: https://app.dev.mairie360-eip.fr/\n- **Étapes pour reproduire**:\n  1. Cliquer sur « Messagerie » dans le menu\n- **Attendu**: /messagerie s’ouvre\n- **Observé**: rien au premier clic\n- **Captures**: `reports/x/04-clic-messagerie.png`\n- **Vérification dans le code**: non retrouvé') });
+check('bug complet accepté', fullBug.json.ok === true, JSON.stringify(fullBug.json.bugs ?? fullBug.json.path));
+check('run_start donne les champs d’un bug', JSON.stringify(start.json.bugFields) === JSON.stringify(['Compte', 'URL de départ', 'Étapes pour reproduire', 'Attendu', 'Observé', 'Captures', 'Vérification dans le code']), start.json.bugFields?.join(', '));
 
 
 // --- Environnement au choix et mode « feature » ---
@@ -72,6 +89,17 @@ const loc = await call('run_start', { env: 'local', persona: 'Agent d’accueil'
 check('run_start sur local', loc.json.env === 'local' && loc.json.urls.login === 'https://login.mairie360.localtest.me', loc.json.urls?.login);
 const locAdmin = await call('seed_account', { key: 'admin' });
 check('admin local = compte modèle de la migration', locAdmin.json.email === 'admin@example.invalid' && locAdmin.json.password === 'password_template', locAdmin.json.email);
+// Serveur MCP redémarré en pleine session locale (sans QA_ENV): les outils restent sur l'environnement de la session.
+const restarted = new Client({ name: 'selftest-restart', version: '1.0.0' });
+await restarted.connect(new StdioClientTransport({
+  command: process.execPath,
+  args: [path.join(ROOT, 'mcp', 'server.mjs')],
+  env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('QA_'))), QA_DOTENV_DIR: dotenvDir, QA_MAILBOX: 'testeur@example.com', QA_SEED_PASSWORD: 'Seed-Password-1' },
+}));
+const afterRestart = await restarted.callTool({ name: 'seed_account', arguments: { key: 'admin' } });
+const afterRestartText = afterRestart.content?.[0]?.text ?? '';
+check('redémarrage du serveur: seed_account reste sur l’environnement de la session', !afterRestart.isError && JSON.parse(afterRestartText).email === 'admin@example.invalid', afterRestart.isError ? afterRestartText.slice(0, 80) : JSON.parse(afterRestartText).email);
+await restarted.close();
 const locAlias = await call('run_alias', { label: 'visiteur' });
 check('alias local lisible dans Mailpit', /^testeur\+qa-[0-9a-f]{4}-visiteur@example\.com$/.test(locAlias.json), locAlias.json);
 const stgAdmin = await call('run_start', { env: 'staging', persona: 'x', mission: 'y' }).then(() => call('seed_account', { key: 'admin' }));
@@ -85,7 +113,7 @@ const feat = await call('run_start', { mode: 'feature', env: 'staging', feature:
 check('run_start mode feature', feat.json.mode === 'feature' && feat.json.env === 'staging' && feat.json.reportSections.includes('Cas testés'), feat.json.reportSections?.length + ' sections');
 const wrong = await call('report_write', { markdown: REQUIRED_SECTIONS.map((s) => `## ${s}\nx`).join('\n\n') + 'x'.repeat(250) });
 check('rapport « mission » refusé en mode feature', wrong.json.ok === false && wrong.json.missing.includes('Cas testés'), wrong.json.missing?.join(', '));
-const okFeature = await call('report_write', { markdown: FEATURE_SECTIONS.map((s) => `## ${s}\nContenu de test.`).join('\n\n') + 'x'.repeat(250) });
+const okFeature = await call('report_write', { markdown: FEATURE_SECTIONS.map((s) => `## ${s}\n${body(s)}`).join('\n\n') + 'x'.repeat(250) });
 check('rapport « feature » accepté', okFeature.json.ok === true && okFeature.json.env === 'staging', okFeature.json.path);
 const st = await call('run_status');
 check('run_status indique env et mode', st.json.env === 'staging' && st.json.mode === 'feature');
