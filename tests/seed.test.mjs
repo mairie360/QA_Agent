@@ -42,14 +42,16 @@ const server = http.createServer(async (req, res) => {
   if (p === '/admin/users' && req.method === 'POST') {
     if (db.users.some((u) => u.email === json.email)) return send(409, {});
     if ((json.password ?? '').length < 12) return send(400, { error: 'password: 12 caractères minimum' });
-    db.users.push({ id: ++db.nextId, email: json.email, first_name: json.first_name, last_name: json.last_name, roles: [] });
+    // Comme la base: un compte créé reçoit le rôle par défaut `User`.
+    db.users.push({ id: ++db.nextId, email: json.email, first_name: json.first_name, last_name: json.last_name, roles: [{ id: 4, name: 'User' }] });
     return send(201, {});
   }
   if ((m = p.match(/^\/admin\/users\/(\d+)$/)) && req.method === 'PATCH') { Object.assign(db.users.find((u) => u.id === +m[1]), json); return send(200, {}); }
   if ((m = p.match(/^\/admin\/users\/(\d+)\/roles$/)) && req.method === 'POST') {
     const u = db.users.find((x) => x.id === +m[1]);
     const r = db.roles.find((x) => x.id === json.role_id);
-    u.roles.push({ id: r.id, name: r.name });
+    // Comme la base (un rôle par compte): le nouveau rôle remplace l'ancien.
+    u.roles = [{ id: r.id, name: r.name }];
     return send(200, {});
   }
   if (p === '/admin/groups' && req.method === 'GET') return send(200, { groups: db.groups });
@@ -91,7 +93,7 @@ check('plan: aucune écriture', r.code === 0 && r.writes === 0 && db.users.lengt
 r = await seed('apply');
 check('apply crée comptes, groupes, rôle', r.code === 0 && db.users.length === 14 && db.groups.length === 5 && db.roles.length === 6, `${db.users.length} comptes, ${db.groups.length} groupes`);
 const rhRoles = db.users.find((u) => u.email.includes('seed-rh-1@') || u.email.includes('seed-rh-1'))?.roles.map((x) => x.name).sort().join(',');
-check('rôles attribués', rhRoles === 'Référent numérique,User', rhRoles);
+check('un seul rôle par compte, celui du seed', rhRoles === 'Référent numérique' && db.users.every((u) => u.roles.length === 1), rhRoles);
 check('alias de la boîte de test', db.users.every((u) => /^testeur\+seed-[a-z0-9-]+@example\.com$/.test(u.email)), db.users[0].email);
 check('membres des groupes', [...db.members.values()].reduce((n, s) => n + s.size, 0) === 12, `${[...db.members.values()].reduce((n, s) => n + s.size, 0)} adhésions`);
 
@@ -104,13 +106,27 @@ check('2e apply: état identique', before === JSON.stringify({ u: db.users, g: d
 db.users.push({ id: 900, email: 'testeur+qa-ab12-visiteur@example.com', first_name: 'QA', last_name: 'Visiteur', roles: [] });
 db.groups.push({ id: 901, name: 'Réunion [QA-ab12]', description: '', owner_id: 1 });
 // Évolution du seed: un agent de plus, une dérive de nom.
-const users = readFileSync(path.join(tmp, 'seed/data/users.yaml'), 'utf8') + "  - { key: urbanisme-2, first_name: Élodie, last_name: Roche, roles: [User] }\n";
+const users = readFileSync(path.join(tmp, 'seed/data/users.yaml'), 'utf8') + "  - { key: urbanisme-2, first_name: Élodie, last_name: Roche, role: User }\n";
 writeFileSync(path.join(tmp, 'seed/data/users.yaml'), users);
 db.users.find((u) => u.email.includes('seed-maire@')).last_name = 'Modifié';
 r = await seed('apply');
 check('évolution: 1 compte ajouté, 1 nom corrigé', db.users.length === 14 + 1 + 1 && db.users.find((u) => u.email.includes('seed-maire@')).last_name === 'Marchand', `${db.users.length} comptes`);
 check('traces des runs précédents intactes', db.users.some((u) => u.id === 900) && db.groups.some((g) => g.id === 901));
 check('aucune suppression', !calls.some((c) => c.startsWith('DELETE')));
+
+// Rôle changé à la main: le seed remet celui du fichier, une seule écriture, puis plus rien.
+db.users.find((u) => u.email.includes('seed-maire@')).roles = [{ id: 4, name: 'User' }];
+r = await seed('apply');
+check('rôle changé: remis à celui du seed', r.code === 0 && r.writes === 1 && db.users.find((u) => u.email.includes('seed-maire@')).roles[0].name === 'Maire', `${r.writes} écriture(s)`);
+r = await seed('apply');
+check('rôle remis: apply suivant sans écriture', r.code === 0 && r.writes === 0, `${r.writes} écriture(s)`);
+
+// Ancienne forme `roles: [...]`: refusée avant toute écriture (la base remplaçait un rôle par l'autre à chaque apply).
+const usersYaml = readFileSync(path.join(tmp, 'seed/data/users.yaml'), 'utf8');
+writeFileSync(path.join(tmp, 'seed/data/users.yaml'), usersYaml + "  - { key: double-role, first_name: A, last_name: B, roles: [User, Guest] }\n");
+r = await seed('apply');
+check('`roles: [...]` refusé', r.code !== 0 && /un seul rôle/.test(r.out) && r.writes === 0, r.out.split('\n').find((l) => /roles/.test(l)));
+writeFileSync(path.join(tmp, 'seed/data/users.yaml'), usersYaml);
 
 // Plateforme fusionnée: tout passe par /admin/... du relais du front unique, plus rien par les routes /bff/ des anciens BFF.
 r = await seed('apply');

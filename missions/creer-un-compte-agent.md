@@ -11,7 +11,7 @@ L'administrateur reçoit une demande d'un chef de service. Il ne connaît que le
 |---|---|---|---|
 | créer | Compte agent | Un agent saisonnier fictif, nom de famille portant `[QA-xxxx]`, adresse via `run_alias`, rôle `User`, rattaché à un service existant (groupe) | apparaît dans la liste et dans la recherche ; présent en base avec le bon rôle ; membre du groupe choisi |
 | modifier | Ce compte | Corriger une faute dans le prénom et ajouter un numéro de téléphone français | affichés à l'écran ; `phone_country` = FR et numéro national en base |
-| modifier | Ce compte | Lui donner aussi le rôle « Référent numérique », puis le lui retirer | rôle présent puis absent, à l'écran et en base |
+| modifier | Ce compte | Changer son rôle en « Référent numérique », puis le remettre en `User` (un compte n'a qu'un rôle) | « Référent numérique » affiché seul, puis `User` seul, à l'écran et en base |
 | supprimer | Ce compte | Fermer l'accès de l'agent | n'apparaît plus parmi les comptes actifs ; il ne peut plus se connecter ; ligne conservée (archivée) en base |
 
 ## Ce qui fait réussir la mission

@@ -1,5 +1,9 @@
 # Évolutions du seed
 
+## 2 — un rôle par compte
+La base n'accepte qu'un rôle par compte: `roles: [...]` devient `role: <nom>`. `rh-1` (Julien Moreau) a le rôle « Référent numérique » au lieu de `User` + « Référent numérique ».
+Le seed remet le rôle du fichier à un compte dont le rôle a changé (une seule exception à « additif »: un rôle remplace l'autre, il n'y a rien à ajouter à côté).
+
 ## 1 — version initiale
 Mairie fictive: 14 comptes (maire, DGS, 4 services avec responsables et agents, un stagiaire, un nouvel arrivant), 5 groupes, un rôle « Référent numérique ».
 Les comptes ont tous le mot de passe commun `QA_SEED_PASSWORD` et le changement forcé à la première connexion.
