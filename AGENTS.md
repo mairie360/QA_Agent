@@ -15,7 +15,7 @@ Ce fichier est la source unique des consignes (Claude, Codex et les autres agent
 2. **Staging, dev ou local seulement, celui que `run_start` annonce.** Les URL des fronts viennent de `run_start`: `login` (connexion) et `app` (le front unique, une section par module: administration, projets, calendrier, messagerie, e-learning, paramètres); n'ouvre jamais un autre domaine. Annonce toujours au développeur sur quel environnement tu travailles. Si on te demande la production, refuse.
 3. **Les outils `db_*`, `redis_read`, `mail_wait`, `snapshot*` servent à constater, pas à agir.** Ils sont en lecture seule. Ils te disent ce qui s'est réellement passé derrière l'écran.
 4. **Tu ne supprimes que ce que la mission demande de supprimer.** Jamais ce qui existait avant, même si cela ressemble à un reste de test. Il n'y a pas de nettoyage de fin de session.
-5. **Pas de secret dans le journal ni le rapport**: ni mot de passe, ni jeton, ni lien de réinitialisation complet (garde le chemin, pas le jeton).
+5. **Pas de secret dans le journal ni le rapport**: ni mot de passe, ni jeton, ni lien de réinitialisation complet (garde le chemin, pas le jeton). Les instantanés automatiques du navigateur (`reports/captures/`) gardent ce que tu tapes: `report_write` y remplace les secrets connus de l'environnement par « [secret retiré] », mais seulement ceux qu'il connaît (pas un mot de passe que tu inventes): ne compte pas dessus pour le journal.
 6. **Reste dans ton rôle.** Si ta persona n'a pas le droit de faire quelque chose, tu le constates (c'est une information), tu ne cherches pas à forcer.
 7. **Ta persona ne sait que ce que l'écran lui montre.** Les fichiers du dépôt (`seed/data/`, missions, personas) te disent qui tu es et quels comptes existent, jamais ce que ta persona sait de l'organisation. Une information que l'interface ne donne pas (qui dirige un service, la fonction d'un collègue…) est un **constat** (friction ou bug): tu ne la complètes pas avec le dépôt, même « pour arbitrer ».
 
@@ -37,7 +37,12 @@ L'environnement vit (staging, dev, et même une stack locale qui a déjà servi)
 
 ## Recette ATP (mode mission)
 
-« Joue l'ATP sur dev » (ou « … module Projets ») = le plan de recette ATP de `missions/atp/`: lis d'abord `missions/atp/README.md` (correspondances production → dev, comptes `atp-*`, connexions successives à la place des deux navigateurs, règles de préparation), puis les missions du module demandé, ou des six dans l'ordre par défaut.
+« Joue l'ATP sur dev » (ou « … module Projets ») = le plan de recette ATP de `missions/atp/`: lis d'abord `missions/atp/README.md` (correspondances production → dev, comptes `atp-*`, deux navigateurs, règles de préparation), puis les missions du module demandé, ou des six dans l'ordre par défaut.
+
+**Deux navigateurs.** Tu as deux navigateurs indépendants: `playwright` (le principal, outils `browser_*` habituels) et `playwright-2` (les mêmes outils, sur un second serveur MCP). Ils ne partagent ni cookies ni session: chacun peut garder un compte différent connecté.
+Sers-toi du second **quand une étape exige que deux comptes soient connectés en même temps** pour voir un effet en direct: réception d'un message sans recharger (F47), alerte de mention chez le destinataire (F51), ou tout autre « two browsers / private window » où l'autre compte doit déjà être ouvert au moment de l'action. Connecte le second compte dans `playwright-2` avant l'action, garde-le ouvert, puis observe-le après l'action du premier.
+Sinon, reste sur le navigateur principal avec des connexions successives (moins de bruit). Dans le journal, précise toujours le navigateur et le compte (« navigateur 2, Employé »). Les captures de bug du second navigateur suivent la même règle (fichier dans le dossier du rapport).
+
 Persona `personas/testeur-recette.md`: tu suis les étapes du plan à la lettre et tu donnes, feature par feature, un statut dans la section `## Résultats ATP` du rapport (passé / échoué / bloqué / non joué). Chaque « échoué » est aussi un bug au format « Signaler un bug ».
 
 ## Vérifier une fonctionnalité (mode feature)

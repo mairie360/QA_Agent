@@ -33,7 +33,7 @@ Ce plan est écrit pour la **production** et ses comptes ATP: l'agent ne va jama
 | `https://login.mairie360-eip.fr/`, `https://app.mairie360-eip.fr/` | les URL `login` et `app` données par `run_start` |
 | Team suffix (`[SP01]`) | le marqueur de la session (`[QA-xxxx]`), ajouté à chaque nom de projet, tâche, événement, rôle, groupe |
 | « unused work email with access to its mailbox », « controlled email » | une adresse `run_alias` par compte créé (`manager`, `reception-colleague`, `support-colleague`); les e-mails se lisent avec `mail_wait` |
-| Two browsers / a private window | **connexions successives**: le navigateur de l'agent n'a qu'une session à la fois. Déconnecte-toi, connecte l'autre compte, fais l'action, puis reviens. Note chaque changement de compte dans le journal |
+| Two browsers / a private window | **le second navigateur** (`playwright-2`, isolé du principal) quand l'autre compte doit être connecté **au moment** de l'action: réception en direct (F47), alerte de mention (F51). Ailleurs, **connexions successives** dans le navigateur principal suffisent: déconnecte-toi, connecte l'autre compte, fais l'action, puis reviens. Note chaque changement de compte et de navigateur dans le journal |
 | « record it in Feedback » | la colonne « Feedback » du tableau « Résultats ATP » du rapport |
 
 ## Comptes
@@ -57,7 +57,7 @@ Un compte dont le mot de passe a changé se récupère par « Mot de passe oubli
 - **Projets**: F21 crée quatre projets; garder le principal (Community hall refurbishment) jusqu'à F55; F36 ne clôt que Completed works, F37 ne supprime qu'Obsolete works. Tâches: F27 crée trois tâches du projet principal et deux Review scope; F34 termine Check site access; garder Prepare contractor briefing non terminée pour F50-F52; ne supprimer qu'Obsolete briefing.
 - **Calendrier**: F38 crée quatre événements de type Réunion avec des invités nommés; F45 ne supprime qu'Obsolete meeting. Après F45, terminer les vérifications Dashboard reportées (F18-F20), puis continuer à F46.
 - **Dashboard**: n'importe quel compte qui a déjà du travail. S'il n'y en a aucun, laisser F18-F20 en attente et les jouer après F45.
-- **E-learning**: un cours court de démonstration déjà au catalogue; un même apprenant non Admin le commence, le reprend, le termine et le note. Ne créer ni gérer aucun cours.
+- **E-learning**: le cours « [QA] Découvrir Mairie360 — cours de démonstration » créé par le seed (apprenants inscrits: `atp-employe`, `atp-responsable`, `atp-maire`); un même apprenant non Admin, pour qui le cours est encore « Non commencé », le commence, le reprend, le termine et le note. Ne créer ni gérer aucun cours.
 - **Messagerie**: garder la conversation directe de F46; en F48, créer Community hall coordination (avec le marqueur) avec Employee et Mayor; Reception colleague ne vérifie que le lien de projet restreint en F52.
 - **Action impossible**: si un contrôle ou un prérequis manque, le noter dans « Feedback » et continuer là où les données sont prêtes. Attendre la fin des chargements, fermer une notification qui cache un bouton. Ne jamais marquer « passé » une action bloquée.
 

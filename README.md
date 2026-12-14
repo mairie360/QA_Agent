@@ -88,13 +88,14 @@ reports/           journal, captures et rapport de chaque session (ignoré par g
 ## Le rapport d'une session
 
 Chaque session écrit `reports/<date>-<env>-<id>/` : `journal.md` (chaque action, observation, friction, bug, objet touché, avec preuves), `captures/`, `snapshots/` (état avant/après) et `rapport.md`.
+Les fichiers automatiques des deux navigateurs (instantanés de page, journaux de console) vont dans `reports/captures/` et gardent les valeurs saisies : à l'enregistrement du rapport, `report_write` y remplace, ainsi que dans le dossier de la session, chaque secret de l'environnement (`*_PASSWORD`, `*_KEY`, `*_TOKEN`, `*_SECRET` de plus de 5 caractères, dont `QA_SEED_PASSWORD` et `QA_ADMIN_PASSWORD`) par « [secret retiré] » ; les captures `.png` ne sont pas modifiées.
 Chaque bug y est rejouable sans l'agent : compte, URL de départ, étapes pour reproduire, attendu et observé, captures, et une **vérification dans le code** (confirmé, non retrouvé ou artefact probable de l'automatisation), faite après la session quand le code de l'app est disponible (`QA_SOURCE_DIR`, ou le checkout EIP).
 Le rapport est **refusé par l'outil s'il manque une section** ou un de ces champs à un bug (verdict, parcours ou cas testés, données touchées, état rencontré, frictions, bugs, utilisabilité, limites, suggestions) et tout y renvoie à une preuve ; ce qui n'a pas été vérifié s'appelle « non vérifié ».
 
 ## Faire évoluer
 
 - **Une mission ou une persona :** copier `missions/_modele.md` ou un fichier de `personas/`. Une mission décrit un objectif métier et une **table de données**, pas des étapes.
-- **Le seed :** ajouter dans `seed/data/*.yaml` (ne jamais renommer une clé), incrémenter `seed/data/manifest.yaml`, noter dans `seed/CHANGELOG.md`. Il couvre aujourd'hui comptes, rôles et groupes ; calendrier, projets, messages, e-learning demandent un pilote dans `seed/drivers/`.
+- **Le seed :** ajouter dans `seed/data/*.yaml` (ne jamais renommer une clé), incrémenter `seed/data/manifest.yaml`, noter dans `seed/CHANGELOG.md`. Il couvre aujourd'hui comptes, rôles, groupes et un cours d'e-learning de démonstration (avec ses apprenants) ; calendrier, projets et messages demandent un pilote dans `seed/drivers/`.
 - **Un environnement :** un profil dans `harness/config.mjs`.
 
 ## Garde-fous et limites

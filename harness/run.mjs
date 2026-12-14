@@ -6,7 +6,11 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
-import { ROOT, cfg, currentEnv, frontUrl, FRONTS, selectEnv, sourceDir } from './config.mjs';
+import { ROOT, cfg, currentEnv, frontUrl, FRONTS, secretValues, selectEnv, sourceDir } from './config.mjs';
+import { scrubSecrets } from './scrub.mjs';
+
+/** Where Playwright MCP writes its automatic files (page snapshots, console logs), for both browsers (.mcp.json). */
+export const CAPTURES_DIR = path.join(ROOT, 'reports', 'captures');
 
 const POINTER = path.join(ROOT, '.state', 'current.json');
 
@@ -209,5 +213,7 @@ export function writeReport(markdown) {
   if (bugs.length) return { ok: false, mode: run.mode, bugs, format: `Chaque bug: ### <titre> (gravité), puis ${BUG_FIELDS.map((f) => `**${f}**`).join(', ')} (voir templates/rapport.md).` };
   const file = path.join(run.dir, 'rapport.md');
   writeFileSync(file, markdown);
-  return { ok: true, path: path.relative(ROOT, file), env: run.env, actions: run.actions };
+  // The browser's automatic snapshots keep the typed values (passwords): scrub every known secret of the environment.
+  const scrubbed = scrubSecrets([CAPTURES_DIR, run.dir], secretValues());
+  return { ok: true, path: path.relative(ROOT, file), env: run.env, actions: run.actions, scrubbed };
 }

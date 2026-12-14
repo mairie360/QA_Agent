@@ -4,6 +4,11 @@
 command = "npx"
 args = ["@playwright/mcp@0.0.83", "--browser", "chromium", "--isolated"]
 
+# Second navigateur, isolé du premier: un deuxième compte reste connecté (plan ATP: « two browsers », F47, F51).
+[mcp_servers.playwright-2]
+command = "npx"
+args = ["@playwright/mcp@0.0.83", "--browser", "chromium", "--isolated"]
+
 [mcp_servers.qa-observer]
 command = "node"
 args = ["/chemin/absolu/vers/QA_Agent/mcp/server.mjs"]

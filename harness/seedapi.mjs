@@ -2,7 +2,8 @@
  * Client d'administration RÉSERVÉ AU SEED (hors agent).
  * L'agent testeur n'appelle jamais le BFF ni l'API: il passe par l'interface web. Le seed, lui, prépare le terrain
  * par les routes d'administration de Mairie360_BFF, donc avec les vraies règles métier (hash, validation).
- * Il passe par le relais du front unique, comme le navigateur: `https://app.<domaine>/admin/...`, cookie `accessToken`
+ * Il passe par le relais du front unique, comme le navigateur: `https://app.<domaine>/admin/...` (comptes, rôles, groupes)
+ * et `/elearning/...` (catalogue, cours, apprenants), cookie `accessToken`
  * (le relais ignore l'en-tête Authorization).
  */
 import { SEED_FRONT, cfg, frontUrl } from './config.mjs';

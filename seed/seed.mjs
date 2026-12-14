@@ -19,10 +19,11 @@ import { ROOT, cfg, currentEnv, selectEnv } from '../harness/config.mjs';
 import * as roles from './drivers/roles.mjs';
 import * as users from './drivers/users.mjs';
 import * as groups from './drivers/groups.mjs';
+import * as courses from './drivers/courses.mjs';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
-// Ordre = dépendances (les utilisateurs ont besoin des rôles, les groupes des utilisateurs).
-const DRIVERS = [roles, users, groups];
+// Ordre = dépendances (les utilisateurs ont besoin des rôles, les groupes et les apprenants des cours des utilisateurs).
+const DRIVERS = [roles, users, groups, courses];
 
 const load = (file) => (existsSync(path.join(DATA, file)) ? YAML.parse(readFileSync(path.join(DATA, file), 'utf8')) : null);
 

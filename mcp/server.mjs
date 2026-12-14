@@ -148,7 +148,7 @@ server.registerTool(
 server.registerTool(
   'report_write',
   {
-    description: `À appeler EN DERNIER: enregistre ton compte rendu de session (Markdown). Sections de niveau 2 (##) obligatoires — mode mission: ${MISSION_SECTIONS.join(' ; ')} — mode feature: ${FEATURE_SECTIONS.join(' ; ')}. Chaque affirmation renvoie à une ligne du journal, une capture ou une requête. Ce qui n’a pas été vérifié est écrit « non vérifié ». Dans « Bugs et incohérences », un « ### <titre> (gravité) » par bug avec ${BUG_FIELDS.map((f) => `**${f}**`).join(', ')}; sans bug, écrire « Aucun bug constaté. ».`,
+    description: `À appeler EN DERNIER: enregistre ton compte rendu de session (Markdown). Sections de niveau 2 (##) obligatoires — mode mission: ${MISSION_SECTIONS.join(' ; ')} — mode feature: ${FEATURE_SECTIONS.join(' ; ')}. Chaque affirmation renvoie à une ligne du journal, une capture ou une requête. Ce qui n’a pas été vérifié est écrit « non vérifié ». Dans « Bugs et incohérences », un « ### <titre> (gravité) » par bug avec ${BUG_FIELDS.map((f) => `**${f}**`).join(', ')}; sans bug, écrire « Aucun bug constaté. ». À l’enregistrement, les secrets connus de l’environnement (mots de passe, clés, jetons) sont remplacés par « [secret retiré] » dans les fichiers texte de reports/captures/ et du dossier de la session (scrubbed: nombre de fichiers et de remplacements).`,
     inputSchema: { markdown: z.string().min(200) },
   },
   safe(({ markdown }) => writeReport(markdown)),

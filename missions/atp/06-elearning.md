@@ -8,7 +8,9 @@
 Partie du plan de recette ATP (`missions/atp/README.md`: règles communes, correspondance prod → dev, comptes, tableau de résultats).
 Les features ci-dessous sont celles du fichier, dans son ordre et dans sa langue (anglais), libellés de l'interface compris.
 
-**Si ce module est joué seul**, il dépend de: Un cours court de démonstration déjà présent dans le catalogue. S'il n'y en a aucun: F53-F55 sont « bloqué », ne crée pas de cours.
+**Cours de démonstration**: « [QA] Découvrir Mairie360 — cours de démonstration », créé par le seed (version 4) avec les apprenants `atp-employe`, `atp-responsable` et `atp-maire`. C'est le seul cours à utiliser pour F53-F55.
+Choisis parmi ces trois comptes un apprenant pour qui ce cours est encore « Non commencé » (un apprenant qui l'a déjà terminé lors d'une recette précédente le garde terminé: il ne peut plus servir pour F53-F54). Note dans le journal lequel tu prends et son état de départ.
+S'il manque au catalogue de ces comptes, ou si aucun des trois ne l'a « Non commencé »: F53-F55 sont « bloqué » (le seed n'est pas appliqué, ou il faut un nouvel apprenant), ne crée pas de cours.
 
 ## Données à produire
 Celles des features ci-dessous: chaque nom porte le marqueur de session à la place du suffixe d'équipe (`Community hall refurbishment [QA-xxxx]`).

@@ -5,7 +5,7 @@
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { FEATURE_SECTIONS, MISSION_SECTIONS as REQUIRED_SECTIONS } from '../harness/run.mjs';
 import path from 'node:path';
@@ -16,6 +16,16 @@ const check = (label, ok, detail = '') => {
   console.log(`  ${ok ? 'OK    ' : 'ECHEC '} ${label}${detail ? ` — ${detail}` : ''}`);
   if (!ok) failed += 1;
 };
+
+// Two isolated browsers (two Playwright MCP servers): a second account stays signed in while the first acts
+// (live reception, mention alert). Both are pinned to the package.json version and write their automatic files under reports/.
+const mcpConfig = JSON.parse(readFileSync(path.join(ROOT, '.mcp.json'), 'utf8')).mcpServers ?? {};
+const pinned = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).dependencies['@playwright/mcp'];
+const browsers = Object.entries(mcpConfig).filter(([, s]) => (s.args ?? []).some((a) => a.startsWith('@playwright/mcp@')));
+const outputDir = (args) => args[args.indexOf('--output-dir') + 1];
+check('.mcp.json: deux navigateurs playwright et playwright-2', JSON.stringify(browsers.map(([n]) => n).sort()) === JSON.stringify(['playwright', 'playwright-2']) && !!mcpConfig['qa-observer'], Object.keys(mcpConfig).join(', '));
+check('navigateurs isolés, version épinglée, fichiers sous reports/captures', browsers.every(([, s]) => s.args.includes(`@playwright/mcp@${pinned}`) && s.args.includes('--isolated') && !s.args.includes('--user-data-dir') && /^reports\/captures(\/|$)/.test(outputDir(s.args) ?? '')), browsers.map(([n, s]) => `${n}: ${outputDir(s.args)}`).join(', '));
+check('les deux navigateurs ne partagent pas de dossier de sortie', new Set(browsers.map(([, s]) => outputDir(s.args))).size === browsers.length);
 
 // Les fichiers .env du poste (secrets réels de staging/dev) ne doivent pas changer le résultat: dossier .env vide.
 const dotenvDir = mkdtempSync(path.join(tmpdir(), 'qa-dotenv-'));
@@ -69,8 +79,18 @@ check('report_write refuse un rapport incomplet', !bad.isError && bad.json.ok ==
 
 const body = (s) => (s === 'Bugs et incohérences' ? 'Aucun bug constaté.' : 'Contenu de test.');
 const full = REQUIRED_SECTIONS.map((s) => `## ${s}\n${body(s)}`).join('\n\n') + '\n'.repeat(1) + 'x'.repeat(200);
+// The browser's automatic snapshots keep typed passwords: report_write scrubs them (here the seed password of the server).
+const capturesDir = path.join(ROOT, 'reports', 'captures', 'navigateur-2');
+mkdirSync(capturesDir, { recursive: true });
+const pageSnapshot = path.join(capturesDir, 'page-selftest.yml');
+writeFileSync(pageSnapshot, '- textbox "Mot de passe": Seed-Password-1\n');
+const shot = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, ...Buffer.from('Seed-Password-1')]);
+const shotFile = path.join(ROOT, start.json.reportDir, 'captures', '01-selftest.png');
+writeFileSync(shotFile, shot);
 const good = await call('report_write', { markdown: full });
 check('report_write accepte un rapport complet', good.json.ok === true, good.json.path);
+check('report_write retire les mots de passe des captures automatiques', !readFileSync(pageSnapshot, 'utf8').includes('Seed-Password-1') && readFileSync(pageSnapshot, 'utf8').includes('[secret retiré]') && good.json.scrubbed?.files >= 1, JSON.stringify(good.json.scrubbed));
+check('report_write ne touche pas aux captures .png', readFileSync(shotFile).equals(shot));
 
 // Chaque bug doit permettre au développeur de le rejouer: URL de départ, étapes, captures, vérification dans le code.
 const withBug = (bug) => full.replace('## Bugs et incohérences\nAucun bug constaté.', `## Bugs et incohérences\n${bug}`);
