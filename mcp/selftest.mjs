@@ -37,7 +37,7 @@ const call = async (name, args = {}) => {
 const listed = (await client.listTools()).tools;
 const tools = listed.map((t) => t.name);
 // Les outils servent sur staging, dev et local: aucune description ne doit fixer l'environnement à staging.
-check('descriptions d’outils sans environnement figé', !listed.some((t) => /(base|envoyé par|du seed) \(?staging/.test(t.description)), listed.filter((t) => /(base|envoyé par|du seed) \(?staging/.test(t.description)).map((t) => t.name).join(', '));
+check('descriptions d’outils sans environnement figé', !listed.some((t) => /(base( de)?|envoyé par|du seed) \(?staging/.test(t.description)), listed.filter((t) => /(base( de)?|envoyé par|du seed) \(?staging/.test(t.description)).map((t) => t.name).join(', '));
 // Plus de route d'administration pour changer un mot de passe: l'agent passe par « Mot de passe oublié ».
 const seedTool = listed.find((t) => t.name === 'seed_account');
 check('seed_account: récupération par « mot de passe oublié »', /oublié/.test(seedTool.description) && !/réinitialise le mot de passe depuis l’écran d’administration/.test(seedTool.description));
@@ -89,6 +89,17 @@ const loc = await call('run_start', { env: 'local', persona: 'Agent d’accueil'
 check('run_start sur local', loc.json.env === 'local' && loc.json.urls.login === 'https://login.mairie360.localtest.me', loc.json.urls?.login);
 const locAdmin = await call('seed_account', { key: 'admin' });
 check('admin local = compte modèle de la migration', locAdmin.json.email === 'admin@example.invalid' && locAdmin.json.password === 'password_template', locAdmin.json.email);
+// Serveur MCP redémarré en pleine session locale (sans QA_ENV): les outils restent sur l'environnement de la session.
+const restarted = new Client({ name: 'selftest-restart', version: '1.0.0' });
+await restarted.connect(new StdioClientTransport({
+  command: process.execPath,
+  args: [path.join(ROOT, 'mcp', 'server.mjs')],
+  env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('QA_'))), QA_DOTENV_DIR: dotenvDir, QA_MAILBOX: 'testeur@example.com', QA_SEED_PASSWORD: 'Seed-Password-1' },
+}));
+const afterRestart = await restarted.callTool({ name: 'seed_account', arguments: { key: 'admin' } });
+const afterRestartText = afterRestart.content?.[0]?.text ?? '';
+check('redémarrage du serveur: seed_account reste sur l’environnement de la session', !afterRestart.isError && JSON.parse(afterRestartText).email === 'admin@example.invalid', afterRestart.isError ? afterRestartText.slice(0, 80) : JSON.parse(afterRestartText).email);
+await restarted.close();
 const locAlias = await call('run_alias', { label: 'visiteur' });
 check('alias local lisible dans Mailpit', /^testeur\+qa-[0-9a-f]{4}-visiteur@example\.com$/.test(locAlias.json), locAlias.json);
 const stgAdmin = await call('run_start', { env: 'staging', persona: 'x', mission: 'y' }).then(() => call('seed_account', { key: 'admin' }));

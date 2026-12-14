@@ -10,7 +10,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { BUG_FIELDS, FEATURE_SECTIONS, MISSION_SECTIONS, alias, describeRun, journal, snapshot, snapshotDiff, startRun, writeReport, currentRun } from '../harness/run.mjs';
+import { BUG_FIELDS, FEATURE_SECTIONS, MISSION_SECTIONS, alias, describeRun, journal, snapshot, snapshotDiff, startRun, writeReport, currentRun, restoreSessionEnv } from '../harness/run.mjs';
 import { describe, query, tables } from '../harness/db.mjs';
 import { redis } from '../harness/redis.mjs';
 import { waitForMail } from '../harness/mail.mjs';
@@ -24,6 +24,8 @@ const fail = (e) => ({ isError: true, content: [{ type: 'text', text: String(e?.
 const safe = (fn) => async (args) => {
   try { return text(await fn(args)); } catch (e) { return fail(e); }
 };
+// Outils qui lisent la configuration de l'environnement: d'abord celui de la session en cours.
+const inSession = (fn) => safe((args) => { restoreSessionEnv(); return fn(args); });
 
 server.registerTool(
   'run_start',
@@ -56,7 +58,7 @@ server.registerTool(
     description: 'Identifiants d’un compte du seed sur l’environnement de la session: « admin » pour l’administrateur de base, ou la clé d’une persona (ex. accueil-1, rh-resp, nouvel-arrivant, voir seed/data/users.yaml). Ne recopie jamais ces identifiants dans le journal ni le rapport. Si la connexion échoue (mot de passe changé par un run précédent), c’est à toi de t’en sortir par l’interface: « Mot de passe oublié ? » sur la page de connexion, lien lu avec mail_wait, puis note-le comme friction/donnée. L’écran d’administration ne permet pas de changer le mot de passe d’un compte.',
     inputSchema: { key: z.string() },
   },
-  safe(({ key }) => (key === 'admin'
+  inSession(({ key }) => (key === 'admin'
     ? { email: cfg.adminEmail, password: cfg.adminPassword }
     : { email: emailOf(key), password: cfg.seedPassword, note: 'Compte du seed: première connexion = changement de mot de passe forcé, sauf si un run précédent l’a déjà fait.' })),
 );
@@ -77,13 +79,13 @@ server.registerTool(
 server.registerTool(
   'db_tables',
   { description: 'Observation (lecture seule): liste des tables et vues de la base de l’environnement de la session.', inputSchema: {} },
-  safe(() => tables()),
+  inSession(() => tables()),
 );
 
 server.registerTool(
   'db_describe',
   { description: 'Observation (lecture seule): colonnes d’une table.', inputSchema: { table: z.string() } },
-  safe(({ table }) => describe(table)),
+  inSession(({ table }) => describe(table)),
 );
 
 server.registerTool(
@@ -92,7 +94,7 @@ server.registerTool(
     description: 'Observation (lecture seule): une requête SELECT sur la base de l’environnement de la session, pour vérifier ce qui s’est vraiment passé derrière l’écran. Une seule instruction, 200 lignes maximum, colonnes secrètes masquées. N’essaie pas de modifier quoi que ce soit.',
     inputSchema: { sql: z.string() },
   },
-  safe(({ sql }) => query(sql)),
+  inSession(({ sql }) => query(sql)),
 );
 
 server.registerTool(
@@ -101,7 +103,7 @@ server.registerTool(
     description: 'Observation (lecture seule) de Redis: exists | ttl | get | scan. Ex. revoked:<sid> pour vérifier une révocation de session.',
     inputSchema: { command: z.enum(['exists', 'ttl', 'get', 'scan']), key: z.string().describe('Clé, ou motif pour scan') },
   },
-  safe(({ command, key }) => redis(command, key)),
+  inSession(({ command, key }) => redis(command, key)),
 );
 
 server.registerTool(
@@ -115,7 +117,7 @@ server.registerTool(
       timeout_s: z.number().int().min(5).max(180).optional(),
     },
   },
-  safe(({ to, subject, after, timeout_s }) => waitForMail({ to, subject, after, timeoutS: timeout_s ?? 90 })),
+  inSession(({ to, subject, after, timeout_s }) => waitForMail({ to, subject, after, timeoutS: timeout_s ?? 90 })),
 );
 
 server.registerTool(

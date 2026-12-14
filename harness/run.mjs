@@ -111,6 +111,16 @@ export function currentRun() {
   return run;
 }
 
+/**
+ * Remet l'environnement de la session en cours, s'il y en a une (sans erreur sinon). Les outils d'observation
+ * l'appellent avant de lire la configuration: si le serveur MCP redémarre en pleine session, ils restent sur
+ * l'environnement de la session au lieu de retomber sur celui par défaut.
+ */
+export function restoreSessionEnv() {
+  if (!existsSync(POINTER)) return;
+  try { selectEnv(JSON.parse(readFileSync(POINTER, 'utf8')).env); } catch { /* pointeur illisible: environnement par défaut */ }
+}
+
 const save = (run) => writeFileSync(POINTER, JSON.stringify(run, null, 2));
 
 export function describeRun(run) {
