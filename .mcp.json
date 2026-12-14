@@ -4,6 +4,10 @@
       "command": "npx",
       "args": ["@playwright/mcp@0.0.83", "--browser", "chromium", "--isolated", "--output-dir", "reports/captures"]
     },
+    "playwright-2": {
+      "command": "npx",
+      "args": ["@playwright/mcp@0.0.83", "--browser", "chromium", "--isolated", "--output-dir", "reports/captures/navigateur-2"]
+    },
     "qa-observer": {
       "command": "node",
       "args": ["mcp/server.mjs"]

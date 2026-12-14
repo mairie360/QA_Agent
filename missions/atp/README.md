@@ -33,7 +33,7 @@ Ce plan est écrit pour la **production** et ses comptes ATP: l'agent ne va jama
 | `https://login.mairie360-eip.fr/`, `https://app.mairie360-eip.fr/` | les URL `login` et `app` données par `run_start` |
 | Team suffix (`[SP01]`) | le marqueur de la session (`[QA-xxxx]`), ajouté à chaque nom de projet, tâche, événement, rôle, groupe |
 | « unused work email with access to its mailbox », « controlled email » | une adresse `run_alias` par compte créé (`manager`, `reception-colleague`, `support-colleague`); les e-mails se lisent avec `mail_wait` |
-| Two browsers / a private window | **connexions successives**: le navigateur de l'agent n'a qu'une session à la fois. Déconnecte-toi, connecte l'autre compte, fais l'action, puis reviens. Note chaque changement de compte dans le journal |
+| Two browsers / a private window | **le second navigateur** (`playwright-2`, isolé du principal) quand l'autre compte doit être connecté **au moment** de l'action: réception en direct (F47), alerte de mention (F51). Ailleurs, **connexions successives** dans le navigateur principal suffisent: déconnecte-toi, connecte l'autre compte, fais l'action, puis reviens. Note chaque changement de compte et de navigateur dans le journal |
 | « record it in Feedback » | la colonne « Feedback » du tableau « Résultats ATP » du rapport |
 
 ## Comptes

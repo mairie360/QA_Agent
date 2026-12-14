@@ -5,7 +5,7 @@
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { FEATURE_SECTIONS, MISSION_SECTIONS as REQUIRED_SECTIONS } from '../harness/run.mjs';
 import path from 'node:path';
@@ -16,6 +16,16 @@ const check = (label, ok, detail = '') => {
   console.log(`  ${ok ? 'OK    ' : 'ECHEC '} ${label}${detail ? ` — ${detail}` : ''}`);
   if (!ok) failed += 1;
 };
+
+// Two isolated browsers (two Playwright MCP servers): a second account stays signed in while the first acts
+// (live reception, mention alert). Both are pinned to the package.json version and write their automatic files under reports/.
+const mcpConfig = JSON.parse(readFileSync(path.join(ROOT, '.mcp.json'), 'utf8')).mcpServers ?? {};
+const pinned = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).dependencies['@playwright/mcp'];
+const browsers = Object.entries(mcpConfig).filter(([, s]) => (s.args ?? []).some((a) => a.startsWith('@playwright/mcp@')));
+const outputDir = (args) => args[args.indexOf('--output-dir') + 1];
+check('.mcp.json: deux navigateurs playwright et playwright-2', JSON.stringify(browsers.map(([n]) => n).sort()) === JSON.stringify(['playwright', 'playwright-2']) && !!mcpConfig['qa-observer'], Object.keys(mcpConfig).join(', '));
+check('navigateurs isolés, version épinglée, fichiers sous reports/captures', browsers.every(([, s]) => s.args.includes(`@playwright/mcp@${pinned}`) && s.args.includes('--isolated') && !s.args.includes('--user-data-dir') && /^reports\/captures(\/|$)/.test(outputDir(s.args) ?? '')), browsers.map(([n, s]) => `${n}: ${outputDir(s.args)}`).join(', '));
+check('les deux navigateurs ne partagent pas de dossier de sortie', new Set(browsers.map(([, s]) => outputDir(s.args))).size === browsers.length);
 
 // Les fichiers .env du poste (secrets réels de staging/dev) ne doivent pas changer le résultat: dossier .env vide.
 const dotenvDir = mkdtempSync(path.join(tmpdir(), 'qa-dotenv-'));

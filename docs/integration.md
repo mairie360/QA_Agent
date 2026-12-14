@@ -39,3 +39,5 @@ En **local**, le certificat est signé par mkcert: `mkcert -install` doit avoir 
 
 Le Chromium de Playwright doit être installé (`npx playwright install chromium`). Par défaut le navigateur est visible; ajouter `--headless` aux arguments de `@playwright/mcp` pour l'exécuter sans fenêtre.
 `--isolated` garde le profil en mémoire: chaque session repart sans cookies, comme un nouvel utilisateur.
+
+**Deux navigateurs**: `.mcp.json` déclare deux serveurs Playwright, `playwright` (le navigateur principal) et `playwright-2`. Chacun lance son propre Chromium avec un profil en mémoire (`--isolated`): leurs cookies et leurs sessions sont séparés, comme deux postes. Le second sert quand le plan demande deux navigateurs ouverts en même temps (un deuxième compte reste connecté pour voir un effet en direct, voir `AGENTS.md`). Ses fichiers automatiques vont dans `reports/captures/navigateur-2/`. Avec un autre client MCP, déclarer les deux serveurs de la même façon (`docs/exemples/`).

@@ -2,7 +2,7 @@
 
 # Spécifique à Claude Code
 
-- Les serveurs MCP du projet (`.mcp.json`: navigateur Playwright + `qa-observer`) demandent une approbation à la première utilisation.
+- Les serveurs MCP du projet (`.mcp.json`: deux navigateurs Playwright isolés, `playwright` et `playwright-2`, + `qa-observer`) demandent une approbation à la première utilisation.
 - Lance la session depuis la racine de ce dépôt. Exemple de demande: « Joue la mission `missions/creer-un-compte-agent.md` avec la persona `personas/administrateur.md`. »
 - Pour vérifier une fonctionnalité, décris-la simplement: « Teste sur dev: les responsables peuvent maintenant … » (voir `docs/verifier-une-fonctionnalite.md`).
 - Pour introduire de la variété: ajoute un comportement (« tu es pressé et tu lis peu »).
