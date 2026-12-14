@@ -86,7 +86,8 @@ reports/           journal, captures et rapport de chaque session (ignoré par g
 ## Le rapport d'une session
 
 Chaque session écrit `reports/<date>-<env>-<id>/` : `journal.md` (chaque action, observation, friction, bug, objet touché, avec preuves), `captures/`, `snapshots/` (état avant/après) et `rapport.md`.
-Le rapport est **refusé par l'outil s'il manque une section** (verdict, parcours ou cas testés, données touchées, état rencontré, frictions, bugs, utilisabilité, limites, suggestions) et tout y renvoie à une preuve ; ce qui n'a pas été vérifié s'appelle « non vérifié ».
+Chaque bug y est rejouable sans l'agent : compte, URL de départ, étapes pour reproduire, attendu et observé, captures, et une **vérification dans le code** (confirmé, non retrouvé ou artefact probable de l'automatisation), faite après la session quand le code de l'app est disponible (`QA_SOURCE_DIR`, ou le checkout EIP).
+Le rapport est **refusé par l'outil s'il manque une section** ou un de ces champs à un bug (verdict, parcours ou cas testés, données touchées, état rencontré, frictions, bugs, utilisabilité, limites, suggestions) et tout y renvoie à une preuve ; ce qui n'a pas été vérifié s'appelle « non vérifié ».
 
 ## Faire évoluer
 

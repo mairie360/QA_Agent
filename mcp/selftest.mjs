@@ -65,9 +65,20 @@ check('db_query refuse plusieurs instructions', multi.isError && /Une seule inst
 const bad = await call('report_write', { markdown: `# Rapport\n\n## Verdict\n${'x'.repeat(250)}` });
 check('report_write refuse un rapport incomplet', !bad.isError && bad.json.ok === false && bad.json.missing.length === REQUIRED_SECTIONS.length - 1);
 
-const full = REQUIRED_SECTIONS.map((s) => `## ${s}\nContenu de test.`).join('\n\n') + '\n'.repeat(1) + 'x'.repeat(200);
+const body = (s) => (s === 'Bugs et incohérences' ? 'Aucun bug constaté.' : 'Contenu de test.');
+const full = REQUIRED_SECTIONS.map((s) => `## ${s}\n${body(s)}`).join('\n\n') + '\n'.repeat(1) + 'x'.repeat(200);
 const good = await call('report_write', { markdown: full });
 check('report_write accepte un rapport complet', good.json.ok === true, good.json.path);
+
+// Chaque bug doit permettre au développeur de le rejouer: URL de départ, étapes, captures, vérification dans le code.
+const withBug = (bug) => full.replace('## Bugs et incohérences\nAucun bug constaté.', `## Bugs et incohérences\n${bug}`);
+const looseBug = await call('report_write', { markdown: withBug('- Premier clic perdu sur le menu (majeur)') });
+check('bug en vrac refusé', looseBug.json.ok === false && looseBug.json.bugs?.length === 1, JSON.stringify(looseBug.json.bugs));
+const thinBug = await call('report_write', { markdown: withBug('### Premier clic perdu (majeur)\n- **Attendu**: navigue\n- **Observé**: rien') });
+check('bug sans URL, étapes, captures ni vérification du code refusé', thinBug.json.ok === false && ['URL de départ', 'Étapes pour reproduire', 'Captures', 'Vérification dans le code'].every((f) => thinBug.json.bugs[0].missing.includes(f)), thinBug.json.bugs?.[0]?.missing.join(', '));
+const fullBug = await call('report_write', { markdown: withBug('### Premier clic perdu (majeur)\n- **Compte**: nouvel-arrivant (User)\n- **URL de départ**: https://app.dev.mairie360-eip.fr/\n- **Étapes pour reproduire**:\n  1. Cliquer sur « Messagerie » dans le menu\n- **Attendu**: /messagerie s’ouvre\n- **Observé**: rien au premier clic\n- **Captures**: `reports/x/04-clic-messagerie.png`\n- **Vérification dans le code**: non retrouvé') });
+check('bug complet accepté', fullBug.json.ok === true, JSON.stringify(fullBug.json.bugs ?? fullBug.json.path));
+check('run_start donne les champs d’un bug', JSON.stringify(start.json.bugFields) === JSON.stringify(['Compte', 'URL de départ', 'Étapes pour reproduire', 'Attendu', 'Observé', 'Captures', 'Vérification dans le code']), start.json.bugFields?.join(', '));
 
 
 // --- Environnement au choix et mode « feature » ---
@@ -91,7 +102,7 @@ const feat = await call('run_start', { mode: 'feature', env: 'staging', feature:
 check('run_start mode feature', feat.json.mode === 'feature' && feat.json.env === 'staging' && feat.json.reportSections.includes('Cas testés'), feat.json.reportSections?.length + ' sections');
 const wrong = await call('report_write', { markdown: REQUIRED_SECTIONS.map((s) => `## ${s}\nx`).join('\n\n') + 'x'.repeat(250) });
 check('rapport « mission » refusé en mode feature', wrong.json.ok === false && wrong.json.missing.includes('Cas testés'), wrong.json.missing?.join(', '));
-const okFeature = await call('report_write', { markdown: FEATURE_SECTIONS.map((s) => `## ${s}\nContenu de test.`).join('\n\n') + 'x'.repeat(250) });
+const okFeature = await call('report_write', { markdown: FEATURE_SECTIONS.map((s) => `## ${s}\n${body(s)}`).join('\n\n') + 'x'.repeat(250) });
 check('rapport « feature » accepté', okFeature.json.ok === true && okFeature.json.env === 'staging', okFeature.json.path);
 const st = await call('run_status');
 check('run_status indique env et mode', st.json.env === 'staging' && st.json.mode === 'feature');

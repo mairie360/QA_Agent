@@ -6,7 +6,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
-import { ROOT, cfg, currentEnv, frontUrl, FRONTS, selectEnv } from './config.mjs';
+import { ROOT, cfg, currentEnv, frontUrl, FRONTS, selectEnv, sourceDir } from './config.mjs';
 
 const POINTER = path.join(ROOT, '.state', 'current.json');
 
@@ -37,6 +37,34 @@ export const FEATURE_SECTIONS = [
 ];
 
 export const REQUIRED_SECTIONS = MISSION_SECTIONS; // conservé pour les tests existants
+
+/**
+ * Ce que chaque bug du rapport doit donner au développeur pour le retrouver (un `### ` par bug dans
+ * « Bugs et incohérences »): d'où partir, comment le reproduire, ce qui était attendu et observé, les captures,
+ * et si le code confirme le bug ou si c'est probablement une erreur de l'agent (hallucination, artefact d'automatisation).
+ */
+export const BUG_FIELDS = ['Compte', 'URL de départ', 'Étapes pour reproduire', 'Attendu', 'Observé', 'Captures', 'Vérification dans le code'];
+
+/** Défauts de la section « Bugs et incohérences »: liste vide si elle est conforme (ou dit « Aucun »). */
+export function bugProblems(markdown) {
+  const m = markdown.match(/^##\s+Bugs et incohérences[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
+  if (!m) return [];
+  const body = m[1].trim();
+  const blocks = [...body.matchAll(/^###\s+(.+)\n([\s\S]*?)(?=^###\s|(?![\s\S]))/gm)];
+  if (!blocks.length) {
+    return !body || /^aucun/i.test(body) ? [] : [{ bug: '(section)', missing: ['un « ### » par bug, ou « Aucun bug constaté. »'] }];
+  }
+  const problems = [];
+  for (const [, title, text] of blocks) {
+    const has = (field) => new RegExp(`\\*\\*${field}\\*\\*`, 'i').test(text);
+    const missing = BUG_FIELDS.filter((f) => !has(f));
+    if (has('URL de départ') && !/\*\*URL de départ\*\*[^\n]*https?:\/\//i.test(text)) missing.push('URL de départ: une URL complète (https://…)');
+    if (has('Étapes pour reproduire') && !/^\s*1\.\s/m.test(text)) missing.push('Étapes pour reproduire: une liste numérotée (1. 2. …)');
+    if (has('Captures') && !/\.png\b/i.test(text)) missing.push('Captures: au moins une capture .png');
+    if (missing.length) problems.push({ bug: title.trim(), missing });
+  }
+  return problems;
+}
 export const sectionsFor = (mode) => (mode === 'feature' ? FEATURE_SECTIONS : MISSION_SECTIONS);
 
 const normalize = (s) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
@@ -100,6 +128,9 @@ export function describeRun(run) {
     maxActions: run.maxActions,
     urls: Object.fromEntries(FRONTS.map((f) => [f, frontUrl(f)])),
     reportSections: sectionsFor(run.mode),
+    bugFields: BUG_FIELDS,
+    // Code de l'app, en lecture seule, pour la « Vérification dans le code » de chaque bug, une fois la session finie.
+    sourceDir: sourceDir(),
     rules: [
       `Tu es sur l’environnement ${run.env} (${cfg.domain}) et nulle part ailleurs.`,
       `Tout ce que tu crées porte le marqueur ${run.marker} dans son nom/titre, et les adresses e-mail passent par run_alias.`,
@@ -164,6 +195,8 @@ export function writeReport(markdown) {
   const headings = [...markdown.matchAll(/^##\s+(.+?)\s*$/gm)].map((m) => normalize(m[1]));
   const missing = sectionsFor(run.mode).filter((s) => !headings.some((h) => h.startsWith(normalize(s))));
   if (missing.length) return { ok: false, mode: run.mode, missing };
+  const bugs = bugProblems(markdown);
+  if (bugs.length) return { ok: false, mode: run.mode, bugs, format: `Chaque bug: ### <titre> (gravité), puis ${BUG_FIELDS.map((f) => `**${f}**`).join(', ')} (voir templates/rapport.md).` };
   const file = path.join(run.dir, 'rapport.md');
   writeFileSync(file, markdown);
   return { ok: true, path: path.relative(ROOT, file), env: run.env, actions: run.actions };

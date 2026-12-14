@@ -10,7 +10,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { FEATURE_SECTIONS, MISSION_SECTIONS, alias, describeRun, journal, snapshot, snapshotDiff, startRun, writeReport, currentRun } from '../harness/run.mjs';
+import { BUG_FIELDS, FEATURE_SECTIONS, MISSION_SECTIONS, alias, describeRun, journal, snapshot, snapshotDiff, startRun, writeReport, currentRun } from '../harness/run.mjs';
 import { describe, query, tables } from '../harness/db.mjs';
 import { redis } from '../harness/redis.mjs';
 import { waitForMail } from '../harness/mail.mjs';
@@ -146,7 +146,7 @@ server.registerTool(
 server.registerTool(
   'report_write',
   {
-    description: `À appeler EN DERNIER: enregistre ton compte rendu de session (Markdown). Sections de niveau 2 (##) obligatoires — mode mission: ${MISSION_SECTIONS.join(' ; ')} — mode feature: ${FEATURE_SECTIONS.join(' ; ')}. Chaque affirmation renvoie à une ligne du journal, une capture ou une requête. Ce qui n’a pas été vérifié est écrit « non vérifié ».`,
+    description: `À appeler EN DERNIER: enregistre ton compte rendu de session (Markdown). Sections de niveau 2 (##) obligatoires — mode mission: ${MISSION_SECTIONS.join(' ; ')} — mode feature: ${FEATURE_SECTIONS.join(' ; ')}. Chaque affirmation renvoie à une ligne du journal, une capture ou une requête. Ce qui n’a pas été vérifié est écrit « non vérifié ». Dans « Bugs et incohérences », un « ### <titre> (gravité) » par bug avec ${BUG_FIELDS.map((f) => `**${f}**`).join(', ')}; sans bug, écrire « Aucun bug constaté. ».`,
     inputSchema: { markdown: z.string().min(200) },
   },
   safe(({ markdown }) => writeReport(markdown)),
