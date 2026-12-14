@@ -1,5 +1,7 @@
 # Mettre en place LOCAL
 
+> **Pas encore à jour.** Cette stack décrit encore l'ancienne plateforme (5 APIs, 7 BFF, 8 fronts), alors que dev tourne sur la plateforme fusionnée (`Auth_API`, `Mairie360_API`, `Mairie360_BFF`, `Login_Web_Service`, `Mairie360_Web_Service`). `doctor` et le seed attendent la plateforme fusionnée: en local, ils échouent tant que la stack n'est pas migrée. Utiliser dev.
+
 **Usage recommandé:** développer avec **toute la plateforme** sur ta machine (24 conteneurs), et y brancher l'agent de test quand tu veux vérifier ce que tu viens de coder, sans dépendre de dev ni de staging, sans rien envoyer à l'extérieur.
 Le détail de la stack (services, commandes, développer un seul service, limites connues) est dans **`local/README.md`**; ce document décrit la mise en place de bout en bout.
 

@@ -13,7 +13,7 @@ puis **évalue sa propre session** : ce qui a marché, ce qui l'a gêné, ce qui
  Toi ──────────────►  Agent IA  (Claude Code, Codex…)      lit AGENTS.md : persona + mission, ou ta demande
  « teste sur dev : … »    │
                           ├──► Navigateur (Playwright MCP) ──►  Application, par l'interface web  ◄── la seule façon d'AGIR
-                          │                                      (8 fronts → BFF → APIs)
+                          │                                      (Login + front unique → BFF → APIs)
                           └──► qa-observer (MCP, ce dépôt)
                                  • journal de la session, instantanés avant/après, rapport
                                  • observation EN LECTURE SEULE : e-mails (Resend ou Mailpit), base, Redis
@@ -108,5 +108,5 @@ Vérifié sans accès aux environnements (`npm test`) : le serveur MCP (outils, 
 le lecteur d'e-mails de la stack locale contre un faux Mailpit, et la configuration de la stack locale (`docker compose config`).
 
 **Non vérifié : aucun run réel** sur staging, dev ni en local (ce dépôt a été construit dans un environnement qui n'atteint pas les domaines et sans démon Docker). À confirmer au premier lancement :
-`QA_API_FRONT` (seed) ; noms de tables et colonnes (l'agent les découvre avec `db_tables` / `db_describe`) ; `port-forward` sous la NetworkPolicy ; migrations et HTTPS/cookies de la stack locale ;
+noms de tables et colonnes (l'agent les découvre avec `db_tables` / `db_describe`) ; `port-forward` sous la NetworkPolicy ; migrations et HTTPS/cookies de la stack locale ;
 forme réelle de l'API de Mailpit ; et surtout si les missions, écrites d'après les contrats du BFF, correspondent aux écrans réels.

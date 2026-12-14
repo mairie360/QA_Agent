@@ -30,15 +30,15 @@ node tests/seed.test.mjs                   # idem
 
 ## 3. Vérifier la connexion à l'environnement
 
-- [ ] `npm run doctor` (ou `npm run doctor -- --env dev`): les 8 fronts répondent. C'est la première fois que le code touche le vrai environnement; les écarts apparaissent ici.
+- [ ] `npm run doctor` (ou `npm run doctor -- --env dev`): les fronts `login` et `app` répondent (un front qui redirige vers un autre hôte est en ECHEC: ancienne plateforme). C'est la première fois que le code touche le vrai environnement; les écarts apparaissent ici.
 
 ## 4. Le seed
 
-- [ ] `npm run seed:plan` (ajouter `-- --env dev` pour dev). S'il échoue sur `/bff/admin/...`, `QA_API_FRONT` est probablement faux: essayer les autres fronts.
+- [ ] `npm run seed:plan` (ajouter `-- --env dev` pour dev). S'il échoue sur `/admin/...`, voir le dépannage de `docs/setup-staging.md`.
 - [ ] Relire: 14 comptes, 5 groupes, 1 rôle seraient créés.
 - [ ] `npm run seed:apply`, puis **ouvrir l'écran d'administration** et vérifier que comptes et groupes existent.
 - [ ] Relancer `npm run seed:apply`: il ne doit **rien** créer de plus.
-- [ ] Vérifier que l'alias avec `+` est accepté par Core **et** par Keycloak (le miroir d'administration crée aussi les comptes côté Keycloak), et que le téléphone du compte `urbanisme-1` est bien enregistré.
+- [ ] Vérifier que l'alias avec `+` est accepté à la création du compte, et que le téléphone du compte `urbanisme-1` est bien enregistré.
 
 ## 5. Premières sessions, petit budget
 
@@ -74,11 +74,11 @@ Dans `reports/<date>-<env>-<id>/`: `journal.md`, `captures/`, `rapport.md`.
 
 ## 9. Ce qui peut casser, par ordre de probabilité
 
-1. `QA_API_FRONT` faux, ou des libellés de la page de connexion différents de ce que l'agent attend.
+1. Des libellés de la page de connexion différents de ce que l'agent attend.
 2. Des missions écrites d'après les contrats du BFF et non d'après les écrans: corriger la mission, pas l'application.
 3. La limitation de débit des routes de connexion, qui peut bloquer l'agent après plusieurs essais.
-4. Un compte du seed dont le mot de passe a changé: l'agent doit passer par l'administrateur pour le réinitialiser, et le noter.
-5. En **local**: la stack complète a besoin d'environ 4 Go; ports 80/443 libres; mkcert pour que le navigateur de l'agent fasse confiance au certificat; images ghcr.io accessibles (voir les limites connues de `local/README.md`).
+4. Un compte du seed dont le mot de passe a changé: le seed ne sait plus le remettre (pas de route d'administration); passer par « mot de passe oublié » sur Login, et le noter.
+5. En **local**: la stack décrit encore l'ancienne plateforme (voir `local/README.md`); la stack complète a besoin d'environ 4 Go; ports 80/443 libres; mkcert pour que le navigateur de l'agent fasse confiance au certificat; images ghcr.io accessibles (voir les limites connues de `local/README.md`).
 6. Sur **dev**: machine de 4 Go sans marge (voir Deploiment). Une seule session à la fois.
 7. Une fonctionnalité « introuvable » en dev: souvent une image pas encore déployée. Vérifier le tag dans le dépôt Deploiment.
 

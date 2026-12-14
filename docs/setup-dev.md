@@ -2,7 +2,7 @@
 
 **Usage recommandé:** le **mode accompagné** — tu décris en discutant une fonctionnalité en cours de développement, l'agent la vérifie lui-même par l'interface et te rend compte
 (`docs/verifier-une-fonctionnalite.md`). Les missions fonctionnent aussi.
-Cible: `https://<front>.dev.mairie360-eip.fr` (8 fronts) — déployé par Argo CD depuis Deploiment (`clusters/mairie360/instances/dev/values.yaml`), étiquettes d'image `dev-<sha>` mises à jour automatiquement.
+Cible: la plateforme fusionnée, `https://login.dev.mairie360-eip.fr` (connexion) et `https://app.dev.mairie360-eip.fr` (front unique, une section par module: `administration`, `projets`, `calendrier`, `messagerie`, `e-learning`, `parametres`). Les hôtes des anciens fronts (`dashboard.`, `admin.`, …) ne font plus que rediriger vers `app.`. Déployé par Argo CD depuis Deploiment (`clusters/mairie360/instances/dev/values.yaml`), étiquettes d'image `dev-<sha>` mises à jour automatiquement.
 
 ## 1. Ce qu'il te faut
 
@@ -32,7 +32,7 @@ cp .env.dev.example .env.dev           # secrets de dev
 
 Dans `.env`, mets `QA_ENV=dev` si dev est ton environnement habituel; sinon tu peux le choisir dans la demande (« teste sur dev »), sans redémarrer.
 `.env.dev` a les mêmes variables que `.env.staging` (voir `docs/setup-staging.md` § 3): `QA_ADMIN_EMAIL`, `QA_ADMIN_PASSWORD` (si l'admin n'a jamais ouvert de session, fais d'abord le changement de mot de passe forcé à la main sur `https://login.dev.mairie360-eip.fr`),
-`QA_SEED_PASSWORD`, `QA_API_FRONT` (`admin` par défaut, seed seulement), et pour l'observation `QA_DB_PASSWORD`, `QA_REDIS_PASSWORD`, `QA_KUBE_CONTEXT`.
+`QA_SEED_PASSWORD` (12 caractères minimum), et pour l'observation `QA_DB_PASSWORD`, `QA_REDIS_PASSWORD`, `QA_KUBE_CONTEXT`.
 
 ## 4. Vérifier, peupler
 
@@ -42,7 +42,7 @@ npm run seed:plan   -- --env dev
 npm run seed:apply  -- --env dev     # 14 comptes, 5 groupes, 1 rôle; idempotent, additif, ne supprime rien
 ```
 
-Les comptes du seed de dev sont indépendants de ceux de staging (mêmes clés, instances séparées). Relis le résultat dans l'écran d'administration, puis relance `seed:apply`: rien de plus ne doit être créé.
+`doctor` doit montrer les deux fronts `login` et `app` en OK; un front qui redirige vers un autre hôte est en ECHEC (ancienne plateforme). Les comptes du seed de dev sont indépendants de ceux de staging (mêmes clés, instances séparées). Relis le résultat dans l'écran d'administration, puis relance `seed:apply`: rien de plus ne doit être créé.
 
 ## 5. Première conversation
 

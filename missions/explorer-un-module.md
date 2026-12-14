@@ -1,7 +1,7 @@
 # Découvrir un module comme un utilisateur curieux
 
 **Persona**: au choix (`personas/agent-accueil.md` par défaut)
-**Module**: _à préciser dans la demande_ (calendrier, projets, messages, e-learning, paramètres, tableau de bord).
+**Module**: _à préciser dans la demande_ (une section du front unique `app.`: `projets`, `calendrier`, `messagerie`, `e-learning`, `parametres`, `administration`, ou l'accueil).
 **Objectif métier**: « Je ne connais pas ce module: je regarde à quoi il sert et j'essaie ses fonctions principales. »
 
 ## Contexte
