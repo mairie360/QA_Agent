@@ -132,6 +132,7 @@ const atpIds = ['atp-employe', 'atp-responsable', 'atp-maire'].map((k) => String
 const demo = db.courses[0];
 check('cours de démonstration [QA] créé une fois', db.courses.length === 1 && /^\[QA\] /.test(demo?.title ?? ''), demo?.title);
 check('cours: chapitres et contenus que l’apprenant peut terminer', demo?.body.details.chapters.flatMap((ch) => ch.contents).length >= 2, `${demo?.body.details.chapters.length} chapitre(s)`);
+check('cours: aucun lien hors de l’environnement', demo?.body.details.chapters.flatMap((ch) => ch.contents).every((c) => c.type !== 'link' && !c.href));
 check('apprenants: les trois comptes ATP non administrateurs', JSON.stringify([...(db.learners.get(demo?.id) ?? [])].sort()) === JSON.stringify(atpIds.sort()), [...(db.learners.get(demo?.id) ?? [])].join(','));
 check('membres des groupes', [...db.members.values()].reduce((n, s) => n + s.size, 0) === 12, `${[...db.members.values()].reduce((n, s) => n + s.size, 0)} adhésions`);
 

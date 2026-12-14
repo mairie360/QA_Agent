@@ -1,7 +1,7 @@
 # Évolutions du seed
 
 ## 4 — cours d'e-learning de démonstration
-Un cours court, « [QA] Découvrir Mairie360 — cours de démonstration » (`seed/data/courses.yaml`, pilote `seed/drivers/courses.mjs`), créé par `POST /elearning/admin/courses` (deux chapitres, trois contenus `other`/`link` à marquer comme terminés), et l'inscription de `atp-employe`, `atp-responsable` et `atp-maire` (`POST /elearning/admin/courses/{id}/learners`): l'API ne montre un cours à un non-administrateur que s'il y est inscrit, et le plan ATP (F53-F55) demande un cours déjà au catalogue.
+Un cours court, « [QA] Découvrir Mairie360 — cours de démonstration » (`seed/data/courses.yaml`, pilote `seed/drivers/courses.mjs`), créé par `POST /elearning/admin/courses` (deux chapitres, trois contenus `other` à marquer comme terminés, sans lien externe: l'agent ne sort pas de l'environnement), et l'inscription de `atp-employe`, `atp-responsable` et `atp-maire` (`POST /elearning/admin/courses/{id}/learners`): l'API ne montre un cours à un non-administrateur que s'il y est inscrit, et le plan ATP (F53-F55) demande un cours déjà au catalogue.
 Clé naturelle: le titre exact. Un cours existant n'est jamais modifié ni supprimé, un apprenant jamais désinscrit: un apprenant qui a terminé et noté le cours le garde terminé (voir `missions/atp/06-elearning.md`).
 
 ## 3 — comptes du plan de recette ATP

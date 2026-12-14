@@ -3,6 +3,7 @@
 # Un cours existant n'est jamais modifié ni supprimé: le seed le crée s'il manque et inscrit les `learners` qui
 # manquent (clés de users.yaml). Un non-administrateur ne voit au catalogue que les cours où il est inscrit.
 # Contenus: `link` (URL https), `quiz` ou `other` seulement (le BFF refuse un nouveau fichier: pas de téléversement).
+# Le cours de démonstration n'a que des contenus `other`: un lien ferait sortir l'agent des domaines de l'environnement.
 items:
   - title: "[QA] Découvrir Mairie360 — cours de démonstration"
     description: Cours court de démonstration pour la recette (ATP F53-F55) — trois contenus à marquer comme terminés, puis une note.
@@ -15,7 +16,7 @@ items:
         description: Se repérer dans la plateforme.
         contents:
           - { title: Le tableau de bord, type: other, duration: 2 min, description: Le tableau de bord rassemble vos projets, vos tâches et vos prochains événements. }
-          - { title: Les démarches en ligne, type: link, duration: 3 min, href: "https://www.service-public.fr/" }
+          - { title: Les démarches en ligne, type: other, duration: 3 min, description: Les demandes des administrés arrivent par l'accueil et sont suivies dans les projets du service. }
       - title: Pour aller plus loin
         description: Les modules du quotidien.
         contents:
