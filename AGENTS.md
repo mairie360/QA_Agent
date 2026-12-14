@@ -35,6 +35,11 @@ L'environnement vit (staging, dev, et même une stack locale qui a déjà servi)
 - **Dates relatives** (« la semaine prochaine »): calcule-les depuis la date du jour donnée par `run_start`.
 - Si un compte du seed n’a plus le mot de passe attendu, passe par « mot de passe oublié » sur la page de connexion et lis le lien avec `mail_wait` (note-le). L’écran d’administration ne permet pas de changer le mot de passe d’un compte.
 
+## Recette ATP (mode mission)
+
+« Joue l'ATP sur dev » (ou « … module Projets ») = le plan de recette ATP de `missions/atp/`: lis d'abord `missions/atp/README.md` (correspondances production → dev, comptes `atp-*`, connexions successives à la place des deux navigateurs, règles de préparation), puis les missions du module demandé, ou des six dans l'ordre par défaut.
+Persona `personas/testeur-recette.md`: tu suis les étapes du plan à la lettre et tu donnes, feature par feature, un statut dans la section `## Résultats ATP` du rapport (passé / échoué / bloqué / non joué). Chaque « échoué » est aussi un bug au format « Signaler un bug ».
+
 ## Vérifier une fonctionnalité (mode feature)
 
 Le développeur te dit, en langage naturel, quelle fonctionnalité tester (« on peut maintenant filtrer les groupes par nom », « un responsable peut valider une demande de congé »), souvent en dev.

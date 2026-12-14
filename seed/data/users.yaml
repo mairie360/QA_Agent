@@ -16,3 +16,8 @@ items:
   - { key: urbanisme-1,      first_name: Thomas,   last_name: Garnier,   role: User, phone: "06 12 34 56 78", phone_country: FR }
   - { key: stagiaire,        first_name: Léa,      last_name: Bertrand,  role: Guest }
   - { key: nouvel-arrivant,  first_name: Antoine,  last_name: Petit,     role: User }
+  # Comptes du plan de recette ATP (missions/atp/), équivalents dev des comptes de production employe@, responsable@, maire@, admin@.
+  - { key: atp-employe,      first_name: Employé,  last_name: ATP,       role: User }
+  - { key: atp-responsable,  first_name: Responsable, last_name: ATP,    role: Responsable }
+  - { key: atp-maire,        first_name: Maire,    last_name: ATP,       role: Maire }
+  - { key: atp-admin,        first_name: Admin,    last_name: ATP,       role: Admin }

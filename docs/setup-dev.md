@@ -39,7 +39,7 @@ Dans `.env`, mets `QA_ENV=dev` si dev est ton environnement habituel; sinon tu p
 ```bash
 npm run doctor      -- --env dev
 npm run seed:plan   -- --env dev
-npm run seed:apply  -- --env dev     # 14 comptes, 5 groupes, 1 rôle; idempotent, additif, ne supprime rien
+npm run seed:apply  -- --env dev     # 18 comptes, 5 groupes, 1 rôle; idempotent, additif, ne supprime rien
 ```
 
 `doctor` doit montrer les deux fronts `login` et `app` en OK; un front qui redirige vers un autre hôte est en ECHEC (ancienne plateforme). Les comptes du seed de dev sont indépendants de ceux de staging (mêmes clés, instances séparées). Relis le résultat dans l'écran d'administration, puis relance `seed:apply`: rien de plus ne doit être créé.

@@ -57,7 +57,7 @@ Doit montrer les deux fronts `login` et `app` en OK (un front qui redirige vers 
 
 ```bash
 npm run seed:plan   -- --env staging   # lit seulement: ce qui serait créé
-npm run seed:apply  -- --env staging   # 14 comptes, 5 groupes, 1 rôle; idempotent, additif, ne supprime rien
+npm run seed:apply  -- --env staging   # 18 comptes, 5 groupes, 1 rôle; idempotent, additif, ne supprime rien
 ```
 
 Ouvre ensuite l'écran d'administration et vérifie que comptes et groupes sont là, puis relance `seed:apply`: il ne doit rien créer de plus.

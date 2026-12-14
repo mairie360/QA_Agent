@@ -1,5 +1,8 @@
 # Évolutions du seed
 
+## 3 — comptes du plan de recette ATP
+Quatre comptes pour jouer le plan ATP sur dev (`missions/atp/`): `atp-employe` (User), `atp-responsable` (Responsable), `atp-maire` (Maire), `atp-admin` (Admin). Ce sont les équivalents des comptes de production employe@, responsable@, maire@ et admin@mairie360.fr, avec une adresse en alias de la boîte de test et le mot de passe du seed.
+
 ## 2 — un rôle par compte
 La base n'accepte qu'un rôle par compte: `roles: [...]` devient `role: <nom>`. `rh-1` (Julien Moreau) a le rôle « Référent numérique » au lieu de `User` + « Référent numérique ».
 Le seed remet le rôle du fichier à un compte dont le rôle a changé (une seule exception à « additif »: un rôle remplace l'autre, il n'y a rien à ajouter à côté).

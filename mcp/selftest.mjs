@@ -56,6 +56,8 @@ check('journal compte les actions', j1.json.actions === 1 && j1.json.remaining =
 const j2 = await call('journal', { kind: 'action', text: 'Clique sur Se connecter', evidence: 'captures/01.png' });
 check('avertissement de budget', /Budget/.test(j2.json.warning ?? ''), j2.json.warning);
 
+const atpAdmin = await call('seed_account', { key: 'atp-admin' });
+check('compte ATP du seed', atpAdmin.json.email === 'testeur+seed-atp-admin@example.com', atpAdmin.isError ? atpAdmin.text : atpAdmin.json.email);
 const acc = await call('seed_account', { key: 'accueil-1' });
 check('identifiants de persona', acc.json.email === 'testeur+seed-accueil-1@example.com' && acc.json.password === 'Seed-Password-1', acc.isError ? acc.text : acc.json.email);
 
