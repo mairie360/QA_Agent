@@ -34,7 +34,13 @@ const call = async (name, args = {}) => {
   return { isError: !!res.isError, text, json };
 };
 
-const tools = (await client.listTools()).tools.map((t) => t.name);
+const listed = (await client.listTools()).tools;
+const tools = listed.map((t) => t.name);
+// Les outils servent sur staging, dev et local: aucune description ne doit fixer l'environnement à staging.
+check('descriptions d’outils sans environnement figé', !listed.some((t) => /(base|envoyé par|du seed) \(?staging/.test(t.description)), listed.filter((t) => /(base|envoyé par|du seed) \(?staging/.test(t.description)).map((t) => t.name).join(', '));
+// Plus de route d'administration pour changer un mot de passe: l'agent passe par « Mot de passe oublié ».
+const seedTool = listed.find((t) => t.name === 'seed_account');
+check('seed_account: récupération par « mot de passe oublié »', /oublié/.test(seedTool.description) && !/réinitialise le mot de passe depuis l’écran d’administration/.test(seedTool.description));
 check('outils exposés', ['run_start', 'run_alias', 'journal', 'db_query', 'redis_read', 'mail_wait', 'snapshot', 'snapshot_diff', 'report_write'].every((t) => tools.includes(t)), tools.join(', '));
 check('aucun outil d’écriture applicative', !tools.some((t) => /create|update|delete|write_db|exec/.test(t.replace('report_write', ''))));
 

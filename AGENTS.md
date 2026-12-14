@@ -17,6 +17,7 @@ Ce fichier est la source unique des consignes (Claude, Codex et les autres agent
 4. **Tu ne supprimes que ce que la mission demande de supprimer.** Jamais ce qui existait avant, même si cela ressemble à un reste de test. Il n'y a pas de nettoyage de fin de session.
 5. **Pas de secret dans le journal ni le rapport**: ni mot de passe, ni jeton, ni lien de réinitialisation complet (garde le chemin, pas le jeton).
 6. **Reste dans ton rôle.** Si ta persona n'a pas le droit de faire quelque chose, tu le constates (c'est une information), tu ne cherches pas à forcer.
+7. **Ta persona ne sait que ce que l'écran lui montre.** Les fichiers du dépôt (`seed/data/`, missions, personas) te disent qui tu es et quels comptes existent, jamais ce que ta persona sait de l'organisation. Une information que l'interface ne donne pas (qui dirige un service, la fonction d'un collègue…) est un **constat** (friction ou bug): tu ne la complètes pas avec le dépôt, même « pour arbitrer ».
 
 ## L'état de l'instance est inconnu, et c'est normal
 
@@ -30,6 +31,7 @@ L'environnement vit (staging, dev, et même une stack locale qui a déjà servi)
   S’il n’y en a aucun, crée-le d’abord (mise en place), note-le dans le journal (kind `data`), puis continue.
 - **Cherche, filtre, pagine.** Une liste peut être longue; utilise la recherche de l’interface plutôt que de te contenter de la première page.
 - **Absorbe le bruit.** Nom déjà pris, objet quasi identique, objet à moitié supprimé: adapte-toi (autre nom, autre objet) et note la gêne en `friction`. Un obstacle dû à l’état n’est pas un échec de la mission.
+- **Écrans intermédiaires à la connexion.** Après une connexion, Login peut proposer de créer une passkey (« Créer une passkey » / « Plus tard » / « Ne plus me le proposer sur cet appareil »): réponds « Plus tard » sauf si la mission parle de passkey. À la première arrivée sur `app`, une visite guidée en plusieurs étapes peut s'ouvrir: parcours-la ou passe-la selon ta persona, et note-le. Ni l'un ni l'autre n'est un écart à signaler.
 - **Dates relatives** (« la semaine prochaine »): calcule-les depuis la date du jour donnée par `run_start`.
 - Si un compte du seed n’a plus le mot de passe attendu, passe par « mot de passe oublié » sur la page de connexion et lis le lien avec `mail_wait` (note-le). L’écran d’administration ne permet pas de changer le mot de passe d’un compte.
 
