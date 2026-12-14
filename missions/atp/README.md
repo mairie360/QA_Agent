@@ -57,7 +57,7 @@ Un compte dont le mot de passe a changé se récupère par « Mot de passe oubli
 - **Projets**: F21 crée quatre projets; garder le principal (Community hall refurbishment) jusqu'à F55; F36 ne clôt que Completed works, F37 ne supprime qu'Obsolete works. Tâches: F27 crée trois tâches du projet principal et deux Review scope; F34 termine Check site access; garder Prepare contractor briefing non terminée pour F50-F52; ne supprimer qu'Obsolete briefing.
 - **Calendrier**: F38 crée quatre événements de type Réunion avec des invités nommés; F45 ne supprime qu'Obsolete meeting. Après F45, terminer les vérifications Dashboard reportées (F18-F20), puis continuer à F46.
 - **Dashboard**: n'importe quel compte qui a déjà du travail. S'il n'y en a aucun, laisser F18-F20 en attente et les jouer après F45.
-- **E-learning**: un cours court de démonstration déjà au catalogue; un même apprenant non Admin le commence, le reprend, le termine et le note. Ne créer ni gérer aucun cours.
+- **E-learning**: le cours « [QA] Découvrir Mairie360 — cours de démonstration » créé par le seed (apprenants inscrits: `atp-employe`, `atp-responsable`, `atp-maire`); un même apprenant non Admin, pour qui le cours est encore « Non commencé », le commence, le reprend, le termine et le note. Ne créer ni gérer aucun cours.
 - **Messagerie**: garder la conversation directe de F46; en F48, créer Community hall coordination (avec le marqueur) avec Employee et Mayor; Reception colleague ne vérifie que le lien de projet restreint en F52.
 - **Action impossible**: si un contrôle ou un prérequis manque, le noter dans « Feedback » et continuer là où les données sont prêtes. Attendre la fin des chargements, fermer une notification qui cache un bouton. Ne jamais marquer « passé » une action bloquée.
 

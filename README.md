@@ -94,7 +94,7 @@ Le rapport est **refusé par l'outil s'il manque une section** ou un de ces cham
 ## Faire évoluer
 
 - **Une mission ou une persona :** copier `missions/_modele.md` ou un fichier de `personas/`. Une mission décrit un objectif métier et une **table de données**, pas des étapes.
-- **Le seed :** ajouter dans `seed/data/*.yaml` (ne jamais renommer une clé), incrémenter `seed/data/manifest.yaml`, noter dans `seed/CHANGELOG.md`. Il couvre aujourd'hui comptes, rôles et groupes ; calendrier, projets, messages, e-learning demandent un pilote dans `seed/drivers/`.
+- **Le seed :** ajouter dans `seed/data/*.yaml` (ne jamais renommer une clé), incrémenter `seed/data/manifest.yaml`, noter dans `seed/CHANGELOG.md`. Il couvre aujourd'hui comptes, rôles, groupes et un cours d'e-learning de démonstration (avec ses apprenants) ; calendrier, projets et messages demandent un pilote dans `seed/drivers/`.
 - **Un environnement :** un profil dans `harness/config.mjs`.
 
 ## Garde-fous et limites

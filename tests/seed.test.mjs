@@ -18,6 +18,21 @@ const db = {
   users: [],
   groups: [],
   members: new Map(),
+  courses: [],
+  learners: new Map(),
+};
+// What the real BFF checks on a course creation (`admin_body.rs`): a new content is a link, a quiz or other, a link has an https URL.
+const courseProblem = (b) => {
+  if (!b.title?.trim() || typeof b.description !== 'string') return 'title/description';
+  if (!b.details || !Array.isArray(b.details.chapters) || !b.details.title) return 'details';
+  for (const ch of b.details.chapters) {
+    if (!ch.id || !ch.title?.trim()) return 'chapter id/title';
+    for (const c of ch.contents ?? []) {
+      if (!c.id || !c.title?.trim() || !['link', 'quiz', 'other'].includes(c.type)) return `content type ${c.type}`;
+      if (c.type === 'link' && !/^https:\/\/[^\s/]+/.test(c.href ?? '')) return 'href';
+    }
+  }
+  return null;
 };
 let calls = [];
 
@@ -61,6 +76,24 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET') return send(200, { users: [...set].map((id) => ({ id })) });
     set.add(json.user_id); db.members.set(+m[1], set); return send(201, {});
   }
+  // E-learning (merged BFF): the administrator sees every course of the catalogue.
+  if (p === '/elearning/catalog' && req.method === 'GET') return send(200, { catalog: { courses: db.courses.map((c) => ({ id: String(c.id), title: c.title })) } });
+  if (p === '/elearning/admin/courses' && req.method === 'POST') {
+    const problem = courseProblem(json);
+    if (problem) return send(400, { error: problem });
+    const course = { id: ++db.nextId, title: json.title, body: json };
+    db.courses.push(course);
+    return send(201, { id: String(course.id), course: { id: String(course.id), title: json.title, description: json.description } });
+  }
+  if ((m = p.match(/^\/elearning\/admin\/courses\/(\d+)\/learners$/))) {
+    if (!db.courses.some((c) => c.id === +m[1])) return send(404, {});
+    const set = db.learners.get(+m[1]) ?? new Set();
+    if (req.method === 'GET') return send(200, { courseId: m[1], learners: [...set].map((id) => ({ userId: id, status: 'not-started' })), total: set.size, limit: 200, offset: 0, nextOffset: null });
+    if (!Array.isArray(json.userIds) || !json.userIds.every((id) => typeof id === 'string' && /^[1-9]\d{0,14}$/.test(id))) return send(400, { error: 'userIds' });
+    const enrolled = json.userIds.filter((id) => !set.has(id));
+    enrolled.forEach((id) => set.add(id)); db.learners.set(+m[1], set);
+    return send(200, { courseId: m[1], enrolled, alreadyEnrolled: json.userIds.filter((id) => !enrolled.includes(id)), failed: [] });
+  }
   return send(404, { path: p });
 });
 await new Promise((r) => server.listen(0, r));
@@ -95,12 +128,24 @@ check('apply crée comptes, groupes, rôle', r.code === 0 && db.users.length ===
 const rhRoles = db.users.find((u) => u.email.includes('seed-rh-1@') || u.email.includes('seed-rh-1'))?.roles.map((x) => x.name).sort().join(',');
 check('un seul rôle par compte, celui du seed', rhRoles === 'Référent numérique' && db.users.every((u) => u.roles.length === 1), rhRoles);
 check('alias de la boîte de test', db.users.every((u) => /^testeur\+seed-[a-z0-9-]+@example\.com$/.test(u.email)), db.users[0].email);
+const atpIds = ['atp-employe', 'atp-responsable', 'atp-maire'].map((k) => String(db.users.find((u) => u.email.includes(`seed-${k}@`))?.id));
+const demo = db.courses[0];
+check('cours de démonstration [QA] créé une fois', db.courses.length === 1 && /^\[QA\] /.test(demo?.title ?? ''), demo?.title);
+check('cours: chapitres et contenus que l’apprenant peut terminer', demo?.body.details.chapters.flatMap((ch) => ch.contents).length >= 2, `${demo?.body.details.chapters.length} chapitre(s)`);
+check('apprenants: les trois comptes ATP non administrateurs', JSON.stringify([...(db.learners.get(demo?.id) ?? [])].sort()) === JSON.stringify(atpIds.sort()), [...(db.learners.get(demo?.id) ?? [])].join(','));
 check('membres des groupes', [...db.members.values()].reduce((n, s) => n + s.size, 0) === 12, `${[...db.members.values()].reduce((n, s) => n + s.size, 0)} adhésions`);
 
-const before = JSON.stringify({ u: db.users, g: db.groups, m: [...db.members].map(([k, v]) => [k, [...v]]) });
+const state = () => JSON.stringify({ u: db.users, g: db.groups, m: [...db.members].map(([k, v]) => [k, [...v]]), c: db.courses, l: [...db.learners].map(([k, v]) => [k, [...v]]) });
+const before = state();
 r = await seed('apply');
 check('2e apply: idempotent (aucune écriture)', r.code === 0 && r.writes === 0, `${r.writes} écriture(s)`);
-check('2e apply: état identique', before === JSON.stringify({ u: db.users, g: db.groups, m: [...db.members].map(([k, v]) => [k, [...v]]) }));
+check('2e apply: état identique', before === state());
+
+// A learner unenrolled by hand: enrolled again, in one write, and the course itself is never edited.
+db.learners.get(demo.id).delete(atpIds[0]);
+r = await seed('apply');
+check('apprenant désinscrit: réinscrit en une écriture', r.code === 0 && r.writes === 1 && db.learners.get(demo.id).has(atpIds[0]) && db.courses.length === 1, `${r.writes} écriture(s)`);
+check('cours existant jamais modifié', !calls.some((c) => /^(PATCH|DELETE) \/elearning/.test(c)));
 
 // Trace d'un run précédent + objet de l'agent: le seed n'y touche pas.
 db.users.push({ id: 900, email: 'testeur+qa-ab12-visiteur@example.com', first_name: 'QA', last_name: 'Visiteur', roles: [] });
@@ -130,7 +175,7 @@ writeFileSync(path.join(tmp, 'seed/data/users.yaml'), usersYaml);
 
 // Plateforme fusionnée: tout passe par /admin/... du relais du front unique, plus rien par les routes /bff/ des anciens BFF.
 r = await seed('apply');
-check('routes du BFF fusionné seulement', calls.every((c) => / \/(admin\/|api\/auth\/login$)/.test(c)), calls.find((c) => !/ \/(admin\/|api\/auth\/login$)/.test(c)));
+check('routes du BFF fusionné seulement', calls.every((c) => / \/(admin\/|elearning\/|api\/auth\/login$)/.test(c)), calls.find((c) => !/ \/(admin\/|elearning\/|api\/auth\/login$)/.test(c)));
 r = await seed('apply', '--reset-passwords');
 check('--reset-passwords refusé (plus de route pour changer un mot de passe)', r.code !== 0 && /reset-passwords/.test(r.out) && calls.length === 0, r.out.trim().split('\n')[0]);
 
