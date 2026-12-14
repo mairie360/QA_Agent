@@ -42,8 +42,8 @@ const server = http.createServer(async (req, res) => {
   if (p === '/admin/users' && req.method === 'POST') {
     if (db.users.some((u) => u.email === json.email)) return send(409, {});
     if ((json.password ?? '').length < 12) return send(400, { error: 'password: 12 caractères minimum' });
-    // Comme la base: un compte créé reçoit le rôle par défaut `User`.
-    db.users.push({ id: ++db.nextId, email: json.email, first_name: json.first_name, last_name: json.last_name, roles: [{ id: 4, name: 'User' }] });
+    // Comme la base: un compte créé reçoit le rôle par défaut `Guest`.
+    db.users.push({ id: ++db.nextId, email: json.email, first_name: json.first_name, last_name: json.last_name, roles: [{ id: 5, name: 'Guest' }] });
     return send(201, {});
   }
   if ((m = p.match(/^\/admin\/users\/(\d+)$/)) && req.method === 'PATCH') { Object.assign(db.users.find((u) => u.id === +m[1]), json); return send(200, {}); }
@@ -91,7 +91,7 @@ const check = (label, ok, detail = '') => { console.log(`  ${ok ? 'OK    ' : 'EC
 let r = await seed('plan');
 check('plan: aucune écriture', r.code === 0 && r.writes === 0 && db.users.length === 0, r.out.split('\n').find((l) => l.startsWith('users')));
 r = await seed('apply');
-check('apply crée comptes, groupes, rôle', r.code === 0 && db.users.length === 14 && db.groups.length === 5 && db.roles.length === 6, `${db.users.length} comptes, ${db.groups.length} groupes`);
+check('apply crée comptes, groupes, rôle', r.code === 0 && db.users.length === 18 && db.groups.length === 5 && db.roles.length === 6, `${db.users.length} comptes, ${db.groups.length} groupes`);
 const rhRoles = db.users.find((u) => u.email.includes('seed-rh-1@') || u.email.includes('seed-rh-1'))?.roles.map((x) => x.name).sort().join(',');
 check('un seul rôle par compte, celui du seed', rhRoles === 'Référent numérique' && db.users.every((u) => u.roles.length === 1), rhRoles);
 check('alias de la boîte de test', db.users.every((u) => /^testeur\+seed-[a-z0-9-]+@example\.com$/.test(u.email)), db.users[0].email);
@@ -110,7 +110,7 @@ const users = readFileSync(path.join(tmp, 'seed/data/users.yaml'), 'utf8') + "  
 writeFileSync(path.join(tmp, 'seed/data/users.yaml'), users);
 db.users.find((u) => u.email.includes('seed-maire@')).last_name = 'Modifié';
 r = await seed('apply');
-check('évolution: 1 compte ajouté, 1 nom corrigé', db.users.length === 14 + 1 + 1 && db.users.find((u) => u.email.includes('seed-maire@')).last_name === 'Marchand', `${db.users.length} comptes`);
+check('évolution: 1 compte ajouté, 1 nom corrigé', db.users.length === 18 + 1 + 1 && db.users.find((u) => u.email.includes('seed-maire@')).last_name === 'Marchand', `${db.users.length} comptes`);
 check('traces des runs précédents intactes', db.users.some((u) => u.id === 900) && db.groups.some((g) => g.id === 901));
 check('aucune suppression', !calls.some((c) => c.startsWith('DELETE')));
 
