@@ -54,6 +54,25 @@ const val = (key, fallback) => {
   return fallback;
 };
 
+/** Names of the variables whose value is a secret (passwords, API keys, tokens). */
+export const SECRET_KEY = /(PASSWORD|_KEY|TOKEN|SECRET)$/;
+/** Shorter values are not scrubbed: they would match ordinary text. */
+export const MIN_SECRET_LENGTH = 6;
+
+/**
+ * Values of every secret variable of the active environment (shell, .env.<env>, .env, profile defaults), to scrub
+ * them from the files a session leaves behind. Empty and very short values are skipped. Never log the result.
+ */
+export function secretValues() {
+  const values = new Set();
+  for (const source of [process.env, perEnv[active], common, PROFILES[active].defaults ?? {}]) {
+    for (const [key, value] of Object.entries(source ?? {})) {
+      if (SECRET_KEY.test(key) && typeof value === 'string' && value.length >= MIN_SECRET_LENGTH) values.add(value);
+    }
+  }
+  return [...values];
+}
+
 export function need(key) {
   const value = val(key);
   if (!value) throw new Error(`Variable ${key} manquante pour l’environnement ${active} (voir .env.example, .env.${active})`);
