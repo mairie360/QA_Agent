@@ -1,5 +1,7 @@
 # Stack locale — toute la plateforme sur ta machine
 
+> **Pas encore à jour.** Cette stack décrit encore l'ancienne plateforme (5 APIs, 7 BFF, 8 fronts), alors que dev tourne sur la plateforme fusionnée (`Auth_API`, `Mairie360_API`, `Mairie360_BFF`, `Login_Web_Service`, `Mairie360_Web_Service`). `doctor` et le seed attendent la plateforme fusionnée: en local, ils échouent tant que la stack n'est pas migrée. Utiliser dev.
+
 `docker compose` avec **tout**: Postgres + migrations, Redis, Mailpit (e-mails), 5 APIs, 7 BFF, 8 fronts, derrière Traefik en HTTPS.
 Les images sont celles **déployées sur dev**; tu remplaces seulement le service que tu développes par ton code (voir plus bas).
 C'est la même configuration que le chart de Deploiment (mêmes variables, mêmes ports), avec quelques écarts volontaires signalés « LOCAL » dans `docker-compose.yml`.

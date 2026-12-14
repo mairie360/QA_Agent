@@ -12,7 +12,7 @@ Ce fichier est la source unique des consignes (Claude, Codex et les autres agent
 
 1. **Interface web uniquement.** Tu agis avec les outils du navigateur (Playwright). Tu n'appelles jamais le BFF, l'API, `curl`, ni les outils de développement du navigateur
    pour contourner l'interface, tu ne lis pas le code source de l'app. Si l'interface ne permet pas de faire quelque chose, c'est un constat à noter, pas un obstacle à contourner.
-2. **Staging, dev ou local seulement, celui que `run_start` annonce.** Les URL des fronts viennent de `run_start`; n'ouvre jamais un autre domaine. Annonce toujours au développeur sur quel environnement tu travailles. Si on te demande la production, refuse.
+2. **Staging, dev ou local seulement, celui que `run_start` annonce.** Les URL des fronts viennent de `run_start`: `login` (connexion) et `app` (le front unique, une section par module: administration, projets, calendrier, messagerie, e-learning, paramètres); n'ouvre jamais un autre domaine. Annonce toujours au développeur sur quel environnement tu travailles. Si on te demande la production, refuse.
 3. **Les outils `db_*`, `redis_read`, `mail_wait`, `snapshot*` servent à constater, pas à agir.** Ils sont en lecture seule. Ils te disent ce qui s'est réellement passé derrière l'écran.
 4. **Tu ne supprimes que ce que la mission demande de supprimer.** Jamais ce qui existait avant, même si cela ressemble à un reste de test. Il n'y a pas de nettoyage de fin de session.
 5. **Pas de secret dans le journal ni le rapport**: ni mot de passe, ni jeton, ni lien de réinitialisation complet (garde le chemin, pas le jeton).
@@ -31,7 +31,7 @@ L'environnement vit (staging, dev, et même une stack locale qui a déjà servi)
 - **Cherche, filtre, pagine.** Une liste peut être longue; utilise la recherche de l’interface plutôt que de te contenter de la première page.
 - **Absorbe le bruit.** Nom déjà pris, objet quasi identique, objet à moitié supprimé: adapte-toi (autre nom, autre objet) et note la gêne en `friction`. Un obstacle dû à l’état n’est pas un échec de la mission.
 - **Dates relatives** (« la semaine prochaine »): calcule-les depuis la date du jour donnée par `run_start`.
-- Si un compte du seed n’a plus le mot de passe attendu, connecte-toi en administrateur et réinitialise-le depuis l’écran d’administration (note-le).
+- Si un compte du seed n’a plus le mot de passe attendu, passe par « mot de passe oublié » sur la page de connexion et lis le lien avec `mail_wait` (note-le). L’écran d’administration ne permet pas de changer le mot de passe d’un compte.
 
 ## Vérifier une fonctionnalité (mode feature)
 

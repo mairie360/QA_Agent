@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Le seed contre un faux BFF d'administration en mémoire: création, idempotence, évolution (ajout), aucune suppression.
+ * Le seed contre un faux Mairie360_BFF d'administration en mémoire, joint comme par le relais du front unique
+ * (`/admin/...`, cookie `accessToken`): création, idempotence, évolution (ajout), aucune suppression.
  * `node tests/seed.test.mjs` — aucun réseau, aucun staging.
  */
 import http from 'node:http';
@@ -30,28 +31,30 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   let m;
   if (p === '/api/auth/login') { res.writeHead(200, { 'set-cookie': 'accessToken=tok; HttpOnly', 'content-type': 'application/json' }); return res.end('{}'); }
-  if (req.headers.authorization !== 'Bearer tok') return send(401, {});
-  if (p === '/bff/admin/roles' && req.method === 'GET') return send(200, { roles: db.roles });
-  if (p === '/bff/admin/roles' && req.method === 'POST') { db.roles.push({ id: ++db.nextId, name: json.name }); return send(201, {}); }
-  if (p === '/bff/admin/users' && req.method === 'GET') {
+  // Le relais du front unique ignore Authorization: seule la session du cookie compte.
+  if (req.headers.cookie !== 'accessToken=tok') return send(401, {});
+  if (p === '/admin/roles' && req.method === 'GET') return send(200, { roles: db.roles });
+  if (p === '/admin/roles' && req.method === 'POST') { db.roles.push({ id: ++db.nextId, name: json.name }); return send(201, {}); }
+  if (p === '/admin/users' && req.method === 'GET') {
     const q = (url.searchParams.get('search') ?? '').toLowerCase();
-    return send(200, { users: db.users.filter((u) => u.email.toLowerCase().includes(q)), page: 1, page_size: 50, total: 0, total_pages: 1 });
+    return send(200, { users: db.users.filter((u) => u.email.toLowerCase().includes(q)), page: 1, page_size: 20, total: 0, total_pages: 1 });
   }
-  if (p === '/bff/admin/users' && req.method === 'POST') {
+  if (p === '/admin/users' && req.method === 'POST') {
     if (db.users.some((u) => u.email === json.email)) return send(409, {});
+    if ((json.password ?? '').length < 12) return send(400, { error: 'password: 12 caractères minimum' });
     db.users.push({ id: ++db.nextId, email: json.email, first_name: json.first_name, last_name: json.last_name, roles: [] });
     return send(201, {});
   }
-  if ((m = p.match(/^\/bff\/admin\/users\/(\d+)$/)) && req.method === 'PATCH') { Object.assign(db.users.find((u) => u.id === +m[1]), json); return send(200, {}); }
-  if ((m = p.match(/^\/bff\/admin\/users\/(\d+)\/roles$/)) && req.method === 'POST') {
+  if ((m = p.match(/^\/admin\/users\/(\d+)$/)) && req.method === 'PATCH') { Object.assign(db.users.find((u) => u.id === +m[1]), json); return send(200, {}); }
+  if ((m = p.match(/^\/admin\/users\/(\d+)\/roles$/)) && req.method === 'POST') {
     const u = db.users.find((x) => x.id === +m[1]);
     const r = db.roles.find((x) => x.id === json.role_id);
     u.roles.push({ id: r.id, name: r.name });
     return send(200, {});
   }
-  if (p === '/bff/admin/groups' && req.method === 'GET') return send(200, { groups: db.groups });
-  if (p === '/bff/admin/groups' && req.method === 'POST') { db.groups.push({ id: ++db.nextId, name: json.name, description: json.description, owner_id: 1 }); return send(201, {}); }
-  if ((m = p.match(/^\/bff\/admin\/groups\/(\d+)\/users$/))) {
+  if (p === '/admin/groups' && req.method === 'GET') return send(200, { groups: db.groups });
+  if (p === '/admin/groups' && req.method === 'POST') { db.groups.push({ id: ++db.nextId, name: json.name, description: json.description, owner_id: 1 }); return send(201, {}); }
+  if ((m = p.match(/^\/admin\/groups\/(\d+)\/users$/))) {
     const set = db.members.get(+m[1]) ?? new Set();
     if (req.method === 'GET') return send(200, { users: [...set].map((id) => ({ id })) });
     set.add(json.user_id); db.members.set(+m[1], set); return send(201, {});
@@ -108,6 +111,12 @@ r = await seed('apply');
 check('évolution: 1 compte ajouté, 1 nom corrigé', db.users.length === 14 + 1 + 1 && db.users.find((u) => u.email.includes('seed-maire@')).last_name === 'Marchand', `${db.users.length} comptes`);
 check('traces des runs précédents intactes', db.users.some((u) => u.id === 900) && db.groups.some((g) => g.id === 901));
 check('aucune suppression', !calls.some((c) => c.startsWith('DELETE')));
+
+// Plateforme fusionnée: tout passe par /admin/... du relais du front unique, plus rien par les routes /bff/ des anciens BFF.
+r = await seed('apply');
+check('routes du BFF fusionné seulement', calls.every((c) => / \/(admin\/|api\/auth\/login$)/.test(c)), calls.find((c) => !/ \/(admin\/|api\/auth\/login$)/.test(c)));
+r = await seed('apply', '--reset-passwords');
+check('--reset-passwords refusé (plus de route pour changer un mot de passe)', r.code !== 0 && /reset-passwords/.test(r.out) && calls.length === 0, r.out.trim().split('\n')[0]);
 
 server.close();
 rmSync(tmp, { recursive: true, force: true });

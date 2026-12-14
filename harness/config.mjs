@@ -31,17 +31,19 @@ function parseDotenv(file) {
   return out;
 }
 
-const common = parseDotenv(path.join(ROOT, '.env'));
-const perEnv = Object.fromEntries(Object.keys(PROFILES).map((name) => [name, parseDotenv(path.join(ROOT, `.env.${name}`))]));
+// QA_DOTENV_DIR: dossier des fichiers .env (tests hors réseau: un dossier vide, pour ne pas dépendre des secrets du poste).
+const DOTENV_DIR = process.env.QA_DOTENV_DIR || ROOT;
+const common = parseDotenv(path.join(DOTENV_DIR, '.env'));
+const perEnv = Object.fromEntries(Object.keys(PROFILES).map((name) => [name, parseDotenv(path.join(DOTENV_DIR, `.env.${name}`))]));
 
 let active = process.env.QA_ENV || common.QA_ENV || 'staging';
-if (!PROFILES[active]) throw new Error(`QA_ENV=${active} inconnu (staging ou dev).`);
+if (!PROFILES[active]) throw new Error(`QA_ENV=${active} inconnu (staging, dev ou local).`);
 
 export const currentEnv = () => active;
 
 /** Change d'environnement en cours de route (run_start, --env du seed). */
 export function selectEnv(name) {
-  if (!PROFILES[name]) throw new Error(`Environnement inconnu: ${name} (staging ou dev).`);
+  if (!PROFILES[name]) throw new Error(`Environnement inconnu: ${name} (staging, dev ou local).`);
   active = name;
   return active;
 }
@@ -58,7 +60,15 @@ export function need(key) {
   return value;
 }
 
-export const FRONTS = ['login', 'dashboard', 'project', 'calendar', 'message', 'settings', 'elearning', 'admin'];
+/**
+ * Les deux fronts de la plateforme fusionnée: `login` (connexion, Auth_API) et `app` (front unique, une section par
+ * module: administration, projets, calendrier, messagerie, e-learning, parametres). Les hôtes des anciens fronts
+ * (dashboard., admin., …) ne servent plus qu'une redirection vers `app`.
+ */
+export const FRONTS = ['login', 'app'];
+
+/** Le front dont le relais (`/<chemin du contrat du BFF>`) sert au seed: le front unique. */
+export const SEED_FRONT = 'app';
 
 export const cfg = {
   get env() { return active; },
@@ -71,7 +81,6 @@ export const cfg = {
     }
     return domain;
   },
-  get apiFront() { return val('QA_API_FRONT', 'admin'); },
   get maxActions() { return Number(val('QA_MAX_ACTIONS', '150')); },
   get adminEmail() { return need('QA_ADMIN_EMAIL'); },
   get adminPassword() { return need('QA_ADMIN_PASSWORD'); },
@@ -96,6 +105,16 @@ export const cfg = {
 };
 
 export const frontUrl = (name) => `https://${name}.${cfg.domain}`;
+
+/**
+ * Hôte vers lequel une réponse redirige, s'il diffère de celui du front interrogé (null sinon). Un front qui renvoie
+ * vers un autre hôte n'est plus servi là: c'est un ancien front, ou un déploiement qui ne correspond pas au profil.
+ */
+export function foreignRedirect(requestUrl, status, location) {
+  if (status < 300 || status >= 400 || !location) return null;
+  const target = new URL(location, requestUrl).host;
+  return target === new URL(requestUrl).host ? null : target;
+}
 
 /** Alias de la boîte de test: vous+<tag>@domaine. */
 export function mailboxAlias(tag) {

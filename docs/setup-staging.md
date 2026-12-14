@@ -1,7 +1,9 @@
 # Mettre en place STAGING
 
+> **Pas encore pris en charge.** Staging tourne encore sur l'ancienne plateforme (8 fronts, un BFF par domaine) alors que QA_Agent cible la plateforme fusionnée: `doctor` et le seed y échouent. Ce guide redevient valable quand staging aura reçu la plateforme fusionnée; d'ici là, utiliser dev.
+
 **Usage recommandé:** les **missions** (persona + données à créer/modifier/supprimer + scénario), jouées par l'agent pour des retours d'usage reproductibles d'une version à l'autre.
-Cible: `https://<front>.staging.mairie360-eip.fr` (8 fronts) — déployé par Argo CD depuis le dépôt Deploiment (`clusters/mairie360/instances/staging/values.yaml`).
+Cible: `https://login.staging.mairie360-eip.fr` (connexion) et `https://app.staging.mairie360-eip.fr` (front unique, une section par module: `administration`, `projets`, `calendrier`, `messagerie`, `e-learning`, `parametres`) — déployé par Argo CD depuis le dépôt Deploiment (`clusters/mairie360/instances/staging/values.yaml`).
 
 ## 1. Ce qu'il te faut
 
@@ -13,7 +15,7 @@ Cible: `https://<front>.staging.mairie360-eip.fr` (8 fronts) — déployé par A
 | Clé **Resend en accès complet** | tableau de bord Resend (une clé « envoi seul » ne relit pas les e-mails) | recommandée (sans elle l'agent ne voit pas les e-mails) |
 | `kubectl` sur le cluster de staging, rôle SQL, mot de passe Redis | voir « Observer derrière l'écran » | facultatif |
 
-Staging envoie ses e-mails par **Resend** (`smtp.resend.com`, expéditeur `noreply@mairie360-eip.fr`), y compris Keycloak: l'agent les relit via l'API Resend.
+Staging envoie ses e-mails par **Resend** (`smtp.resend.com`, expéditeur `noreply@mairie360-eip.fr`) : l'agent les relit via l'API Resend.
 
 ## 2. Installer
 
@@ -38,8 +40,7 @@ cp .env.staging.example .env.staging   # secrets de staging
 | Variable | Valeur |
 |---|---|
 | `QA_ADMIN_EMAIL`, `QA_ADMIN_PASSWORD` | le compte administrateur ci-dessus. S'il n'a **jamais ouvert de session**, sa première connexion impose de changer le mot de passe: fais-le une fois à la main sur `https://login.staging.mairie360-eip.fr` et note le nouveau |
-| `QA_SEED_PASSWORD` | mot de passe commun des comptes de seed, au choix (8 caractères minimum) |
-| `QA_API_FRONT` | `admin` par défaut: le front dont l'hôte relaie `/bff/admin/*` (**sert au seed seulement**, l'agent n'appelle jamais d'API). À corriger si `seed:plan` échoue |
+| `QA_SEED_PASSWORD` | mot de passe commun des comptes de seed, au choix (12 caractères minimum, règle de `Mairie360_BFF`) |
 | `QA_DB_PASSWORD`, `QA_REDIS_PASSWORD`, `QA_KUBE_CONTEXT` | seulement pour l'observation (§ 6) |
 
 Aucun fichier `.env*` n'est commité (`.gitignore`).
@@ -50,7 +51,7 @@ Aucun fichier `.env*` n'est commité (`.gitignore`).
 npm run doctor -- --env staging
 ```
 
-Doit montrer les 8 fronts qui répondent (OK). Les lignes « ABSENT » concernent l'observation facultative: l'agent écrira « non vérifié en base » pour ce qu'elles couvrent.
+Doit montrer les deux fronts `login` et `app` en OK (un front qui redirige vers un autre hôte est en ECHEC). Les lignes « ABSENT » concernent l'observation facultative: l'agent écrira « non vérifié en base » pour ce qu'elles couvrent.
 
 ## 5. Peupler (seed), puis première session
 
@@ -60,8 +61,7 @@ npm run seed:apply  -- --env staging   # 14 comptes, 5 groupes, 1 rôle; idempot
 ```
 
 Ouvre ensuite l'écran d'administration et vérifie que comptes et groupes sont là, puis relance `seed:apply`: il ne doit rien créer de plus.
-Le seed passe par les routes d'administration du BFF (vraies règles métier, miroir Keycloak). Ses comptes ont le mot de passe `QA_SEED_PASSWORD`, changement forcé à la première connexion;
-`npm run seed:apply -- --env staging --reset-passwords` le remet.
+Le seed passe par les routes d'administration de `Mairie360_BFF` (vraies règles métier), à travers le relais du front unique (`https://app.<env>…/admin/...`, cookie de session), comme le navigateur. Ses comptes reçoivent le mot de passe `QA_SEED_PASSWORD` **à leur création seulement**: le BFF n'a pas de route d'administration pour le changer ensuite (l'ancienne option `--reset-passwords` est refusée). Un compte de seed dont le mot de passe a changé se répare par l'écran « mot de passe oublié » de Login.
 
 Puis, avec Claude Code depuis la racine du dépôt:
 
@@ -92,10 +92,12 @@ La base et Redis de staging **ne sont pas exposés** (NetworkPolicy): on y accè
 
 | Symptôme | Piste |
 |---|---|
+| `doctor`: un front en ECHEC « vers <hôte> » | l'environnement sert encore l'ancienne plateforme |
 | `doctor`: un front en ECHEC | l'instance est peut-être en cours de déploiement; vérifier dans Argo CD |
-| `seed:plan` → 401/403/404 sur `/bff/admin/...` | `QA_API_FRONT` faux, ou admin sans droit; essayer un autre front |
+| `seed:plan` → 401/403 sur `/admin/...` | admin sans le rôle Admin, ou session refusée par le relais du front unique |
+| `seed:plan` → 404 sur `/admin/...` | l'environnement ne sert pas encore la plateforme fusionnée (`app.` absent) |
 | `seed:plan` → « Connexion admin refusée » | `QA_ADMIN_*` faux, ou première connexion de l'admin pas encore faite (changement de mot de passe forcé) |
-| L'agent ne se connecte pas avec un compte de seed | mot de passe changé par une session précédente: il doit le réinitialiser depuis l'administration (c'est dans ses consignes) |
+| L'agent ne se connecte pas avec un compte de seed | mot de passe changé par une session précédente: il passe par « mot de passe oublié » sur Login et lit le lien dans la boîte de test (c'est dans ses consignes) |
 | `mail_wait` ne trouve rien | clé Resend « envoi seul », alias non reçu, ou e-mail pas encore envoyé (délai de 90 s par défaut) |
 | `doctor`: base « droits d'écriture » | le rôle utilisé n'est pas `qa_readonly`; refaire `sql/readonly-role.sql` |
 | `port-forward` se coupe / ne se connecte pas | contexte kubectl faux, ou NetworkPolicy; vérifier `kubectl --context <ctx> -n mairie360-staging get svc` |

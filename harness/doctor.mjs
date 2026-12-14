@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Vérifie les branchements avant une session: `npm run doctor`. Les observateurs (base, Redis, mail) sont optionnels. */
-import { FRONTS, cfg, frontUrl, selectEnv } from './config.mjs';
+import { FRONTS, cfg, foreignRedirect, frontUrl, selectEnv } from './config.mjs';
 import { query } from './db.mjs';
 import { redis } from './redis.mjs';
 
@@ -20,8 +20,11 @@ if (envIdx >= 0) selectEnv(process.argv[envIdx + 1]);
 console.log(`Cible: ${cfg.env} (${cfg.domain})\n\nIndispensable`);
 for (const front of FRONTS) {
   await check(`front ${front}`, async () => {
-    const res = await fetch(frontUrl(front), { redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+    const url = frontUrl(front);
+    const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(10_000) });
     if (res.status >= 500) throw new Error(`HTTP ${res.status}`);
+    const elsewhere = foreignRedirect(url, res.status, res.headers.get('location'));
+    if (elsewhere) throw new Error(`HTTP ${res.status} vers ${elsewhere}: ce front n'est pas servi sur cet hôte (ancienne plateforme ?)`);
     return `HTTP ${res.status}`;
   });
 }

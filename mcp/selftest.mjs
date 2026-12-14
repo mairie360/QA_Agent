@@ -6,6 +6,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { FEATURE_SECTIONS, MISSION_SECTIONS as REQUIRED_SECTIONS } from '../harness/run.mjs';
 import path from 'node:path';
 import { ROOT } from '../harness/config.mjs';
@@ -16,12 +17,14 @@ const check = (label, ok, detail = '') => {
   if (!ok) failed += 1;
 };
 
+// Les fichiers .env du poste (secrets réels de staging/dev) ne doivent pas changer le résultat: dossier .env vide.
+const dotenvDir = mkdtempSync(path.join(tmpdir(), 'qa-dotenv-'));
 const client = new Client({ name: 'selftest', version: '1.0.0' });
 await client.connect(
   new StdioClientTransport({
     command: process.execPath,
     args: [path.join(ROOT, 'mcp', 'server.mjs')],
-    env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('QA_'))), QA_MAILBOX: 'testeur@example.com', QA_MAX_ACTIONS: '2', QA_SEED_PASSWORD: 'Seed-Password-1' },
+    env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('QA_'))), QA_DOTENV_DIR: dotenvDir, QA_MAILBOX: 'testeur@example.com', QA_MAX_ACTIONS: '2', QA_SEED_PASSWORD: 'Seed-Password-1' },
   }),
 );
 const call = async (name, args = {}) => {
@@ -64,6 +67,7 @@ check('report_write accepte un rapport complet', good.json.ok === true, good.jso
 // --- Environnement au choix et mode « feature » ---
 const dev = await call('run_start', { env: 'dev', persona: 'Agent d’accueil', mission: 'Test dev' });
 check('run_start sur dev', dev.json.env === 'dev' && dev.json.urls.login === 'https://login.dev.mairie360-eip.fr', dev.json.urls?.login);
+check('fronts de la plateforme fusionnée: login + front unique', JSON.stringify(dev.json.urls) === JSON.stringify({ login: 'https://login.dev.mairie360-eip.fr', app: 'https://app.dev.mairie360-eip.fr' }), Object.keys(dev.json.urls ?? {}).join(', '));
 const loc = await call('run_start', { env: 'local', persona: 'Agent d’accueil', mission: 'Test local' });
 check('run_start sur local', loc.json.env === 'local' && loc.json.urls.login === 'https://login.mairie360.localtest.me', loc.json.urls?.login);
 const locAdmin = await call('seed_account', { key: 'admin' });
@@ -90,5 +94,6 @@ await client.close();
 for (const f of [good.json.path, okFeature.json.path]) if (f) rmSync(path.join(ROOT, path.dirname(f)), { recursive: true, force: true });
 rmSync(path.join(ROOT, 'reports'), { recursive: true, force: true }); (await import('node:fs')).mkdirSync(path.join(ROOT, 'reports'), { recursive: true }); (await import('node:fs')).writeFileSync(path.join(ROOT, 'reports', '.gitkeep'), '');
 if (existsSync(path.join(ROOT, '.state', 'current.json'))) rmSync(path.join(ROOT, '.state', 'current.json'));
+rmSync(dotenvDir, { recursive: true, force: true });
 console.log(failed ? `\n${failed} échec(s)` : '\nTout est OK');
 process.exit(failed ? 1 : 0);

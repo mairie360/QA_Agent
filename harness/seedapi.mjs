@@ -1,9 +1,11 @@
 /**
  * Client d'administration RÉSERVÉ AU SEED (hors agent).
  * L'agent testeur n'appelle jamais le BFF ni l'API: il passe par l'interface web. Le seed, lui, prépare le terrain
- * par les routes d'administration du BFF, donc avec les vraies règles métier (hash, validation, miroir Keycloak).
+ * par les routes d'administration de Mairie360_BFF, donc avec les vraies règles métier (hash, validation).
+ * Il passe par le relais du front unique, comme le navigateur: `https://app.<domaine>/admin/...`, cookie `accessToken`
+ * (le relais ignore l'en-tête Authorization).
  */
-import { cfg, frontUrl } from './config.mjs';
+import { SEED_FRONT, cfg, frontUrl } from './config.mjs';
 
 let token;
 
@@ -27,9 +29,10 @@ async function adminToken() {
 }
 
 export async function admin(method, path, body) {
-  const res = await fetch(`${base(cfg.apiFront)}${path}`, {
+  const origin = base(SEED_FRONT);
+  const res = await fetch(`${origin}${path}`, {
     method,
-    headers: { authorization: `Bearer ${await adminToken()}`, ...(body ? { 'content-type': 'application/json' } : {}) },
+    headers: { cookie: `accessToken=${await adminToken()}`, origin, 'sec-fetch-site': 'same-origin', ...(body ? { 'content-type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
@@ -45,6 +48,6 @@ export async function must(method, path, body, ok = [200, 201, 204]) {
 }
 
 export async function findUserByEmail(email) {
-  const data = await must('GET', `/bff/admin/users?search=${encodeURIComponent(email)}&page_size=50`, undefined, [200]);
+  const data = await must('GET', `/admin/users?search=${encodeURIComponent(email)}&page_size=20`, undefined, [200]);
   return (data.users ?? []).find((u) => u.email.toLowerCase() === email.toLowerCase());
 }
