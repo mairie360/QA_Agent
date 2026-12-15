@@ -20,7 +20,7 @@ Un serveur sonde les dépôts toutes les 10 minutes. Quand du nouveau arrive sur
 
 - Un **serveur Linux qui reste allumé** (pas celui de dev: 4 Go sans marge, et il faut une seule session à la fois). 2 Go de RAM libres suffisent (Chromium + Node), pas de GPU, pas de Docker.
 - Node 22, git, Claude Code (`npm i -g @anthropic-ai/claude-code`), connecté à ton **abonnement** (`claude`, puis la connexion) sous l'utilisateur qui lance le service.
-- Le **connecteur Atlassian de ton compte claude.ai**, visible dans `claude mcp list` une fois connecté: l'agent y lit les tickets (spécification de ce qu'il teste), en lecture seule. S'il n'y est pas, le passage continue avec les titres des commits et le dit (« tickets non lus »); sinon un jeton Jira en lecture seule serait l'alternative. Les noms exacts des outils (`mcp__claude_ai_Atlassian_Rovo__getJiraIssue`…) se vérifient avec `node nightly/run.mjs --force --dry-run`; `QA_NIGHTLY_JIRA_TOOLS` les remplace si besoin.
+- Le **connecteur Atlassian de ton compte claude.ai**, visible dans `claude mcp list` une fois connecté: l'agent y lit les tickets (spécification de ce qu'il teste), en lecture seule. S'il n'y est pas, le passage continue avec les titres des commits et le dit (« tickets non lus »); sinon un jeton Jira en lecture seule serait l'alternative. Les noms d'outils Jira autorisés (`mcp__claude_ai_Atlassian_Rovo__getJiraIssue`…) sont ceux de `QA_NIGHTLY_JIRA_TOOLS` ou, à défaut, les valeurs par défaut du pilote: `node nightly/run.mjs --force --dry-run` n'en montre que cette liste configurée, il ne contacte pas le connecteur. Les outils réellement exposés se vérifient dans la session de `claude` (`/mcp`); si les noms diffèrent, corrige `QA_NIGHTLY_JIRA_TOOLS`.
 - Sorties réseau vers: `github.com` (dépôts publics, `git ls-remote` et clone partiel), `*.dev.mairie360-eip.fr`, le domaine de Resend (boîte de test), les serveurs d'Anthropic.
 - Les secrets de dev dans `.env.dev` (jamais commités): voir `docs/setup-dev.md` § 3: `QA_ADMIN_EMAIL`, `QA_ADMIN_PASSWORD`, `QA_SEED_PASSWORD`, et dans `.env` `QA_MAILBOX` + `RESEND_API_KEY` (accès complet). `QA_DB_PASSWORD` et `QA_REDIS_PASSWORD` sont facultatifs (il faut alors un `kubectl port-forward` permanent: sans eux l'agent dit « non vérifié en base »).
 
@@ -33,7 +33,8 @@ sudo -iu qa bash -c 'cd /opt/qa_agent && npm ci && npx playwright install --with
 sudo -iu qa claude          # connexion à l'abonnement, une fois
 sudo -iu qa claude mcp list # le connecteur Atlassian doit apparaître (et, pour la suite, celui des artefacts)
 sudo -iu qa nano /opt/qa_agent/.env.dev   # secrets (voir ci-dessus), chmod 600
-sudo -iu qa bash -c 'cd /opt/qa_agent && npm test && npm run doctor -- --env dev'
+sudo -iu qa bash -c 'cd /opt/qa_agent && node mcp/selftest.mjs && node tests/nightly.test.mjs && npm run doctor -- --env dev'   # sans Docker
+# avec la CLI docker installée, `npm test` lance en plus le test de la stack locale
 ```
 
 Premier lancement **à la main**, sous surveillance (ce dépôt n'a encore jamais joué une vraie session, voir `README.md` « Ce qui est vérifié »):
@@ -55,7 +56,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now qa-nightly-poll.time
 
 | Je veux… | Commande |
 |---|---|
-| lancer un passage tout de suite | `sudo systemctl start qa-nightly-poll.service` ou `node nightly/run.mjs --force` |
+| lancer un passage tout de suite | `node nightly/run.mjs --force` (`sudo systemctl start qa-nightly-poll.service` ne fait qu'une détection: sans nouveauté, il ne joue rien) |
 | voir ce qui est en attente | `npm run nightly:detect` |
 | voir où il en est | `journalctl -u qa-nightly-poll -u qa-nightly-night -e` et `.state/nightly.json` |
 | lire le dernier résultat | `reports/nightly/*.json` (le plus récent) et, pour le détail, `reports/<date>-dev-<id>/rapport.md` |
@@ -75,7 +76,7 @@ Réglages (variables d'environnement du service): `QA_NIGHTLY_MODEL` (Sonnet 5.5
 - Dev uniquement: le pilote refuse `QA_ENV`/`--env` autres, et le code de l'agent refuse tout domaine hors `staging.`, `dev.`, `*.localtest.me`.
 - L'agent n'a ni shell, ni écriture de fichier, ni web, ni `browser_evaluate` (`--disallowedTools`): « interface web uniquement » devient un verrou technique, plus seulement une consigne. En mode non interactif tout outil hors de la liste autorisée est refusé: les connecteurs de ton compte (Gmail, Drive, Resend…) sont joignables mais inutilisables, et seuls deux outils Jira de lecture passent.
 - Une seule session à la fois (verrou `.state/nightly.lock`), plafond de passages par jour, durée maximale.
-- Les secrets du serveur: `.env.dev` en `chmod 600`, jamais dans le dépôt. L'agent ne les voit pas, et `nightly_result` / `report_write` refusent ou retirent toute valeur secrète.
+- Les secrets du serveur: `.env.dev` en `chmod 600`, jamais dans le dépôt. `chmod 600` ne les isole pas de l'agent, qui tourne sous le même utilisateur: il reçoit les mots de passe de connexion par `seed_account` et peut lire (`Read`) depuis la racine du dépôt. `nightly_result` refuse tout résultat qui contient une valeur secrète connue et `report_write` en retire des rapports, mais seulement les valeurs de six caractères ou plus que l'environnement connaît: ne pas y compter pour un secret inventé ou plus court.
 - **Pas de runner GitHub auto-hébergé sur ce dépôt**: il est public, et les journaux d'un workflow le seraient aussi. Le service systemd n'expose rien.
 
 ## Limites à connaître

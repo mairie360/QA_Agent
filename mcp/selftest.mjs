@@ -141,7 +141,7 @@ const st = await call('run_status');
 check('run_status indique env et mode', st.json.env === 'staging' && st.json.mode === 'feature');
 
 // Passage de nuit: le résultat structuré est validé à l'écriture et ne peut pas porter de secret.
-const nightlyOk = { version: 1, date: '2026-12-15', env: 'dev', reportDir: 'reports/x', summary: 'Rien à signaler.', changes: [], smoke: { verdict: 'fonctionne', features: [{ id: 'F1', status: 'passé', note: '' }] }, bugs: [] };
+const nightlyOk = { version: 1, date: '2026-12-15', env: 'dev', reportDir: 'reports/x', summary: 'Rien à signaler.', changes: [], smoke: { verdict: 'fonctionne', features: ['F1', 'F18', 'F21', 'F38', 'F46', 'F53'].map((id) => ({ id, status: 'passé', note: '' })) }, bugs: [] };
 const nrBad = await call('nightly_result', { result: { ...nightlyOk, smoke: { verdict: 'super', features: [] } } });
 check('nightly_result refuse un résultat mal formé et dit pourquoi', nrBad.json.ok === false && nrBad.json.problems.some((p) => /smoke\.verdict/.test(p)), nrBad.json.problems?.join('; '));
 const nrSecret = await call('nightly_result', { result: { ...nightlyOk, summary: 'mot de passe: Seed-Password-1' } });

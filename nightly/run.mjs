@@ -15,7 +15,7 @@
  * Codes de sortie: 0 rien à faire / passage terminé · 1 erreur inattendue · 2 dev injoignable (doctor en échec) · 3 le passage a échoué techniquement.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../harness/config.mjs';
 import {
@@ -46,6 +46,7 @@ const JIRA_TOOLS = (process.env.QA_NIGHTLY_JIRA_TOOLS
 const STATE_DIR = process.env.QA_NIGHTLY_STATE_DIR || path.join(ROOT, '.state');
 const STATE_FILE = path.join(STATE_DIR, 'nightly.json');
 const LOCK_FILE = path.join(STATE_DIR, 'nightly.lock');
+const PENDING_NIGHT_FILE = path.join(STATE_DIR, 'nightly.pending'); // passage de nuit demandé mais pas encore joué (verrou occupé à 03:00)
 const RESULTS_DIR = process.env.QA_NIGHTLY_STATE_DIR ? path.join(STATE_DIR, 'results') : path.join(ROOT, 'reports', 'nightly');
 const parisDate = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(d); // AAAA-MM-JJ
 const log = (msg) => console.log(`[${new Date().toISOString()}] ${msg}`);
@@ -78,13 +79,45 @@ if (flag('detect')) {
 
 const release = acquireLock(LOCK_FILE);
 if (!release) {
-  log('Une session tourne déjà (verrou pris): rien à faire.');
+  if (flag('nightly') && state.lastNightlyDate !== today) {
+    // Le smoke de la nuit n'est pas perdu: les polls suivants le joueront dès que le verrou sera libre.
+    mkdirSync(STATE_DIR, { recursive: true });
+    writeFileSync(PENDING_NIGHT_FILE, today);
+    log('Une session tourne déjà (verrou pris): le passage de nuit est mis en attente.');
+  } else log('Une session tourne déjà (verrou pris): rien à faire.');
   process.exit(0);
 }
 process.on('exit', release);
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { release(); process.exit(130); });
+let child = null;
+let stopping = false;
+// Arrêt demandé (SIGINT/SIGTERM): on arrête d'abord la session de l'agent, et le verrou n'est libéré qu'une fois elle finie.
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, async () => {
+    if (stopping) return;
+    stopping = true;
+    if (child && child.exitCode === null && child.signalCode === null) {
+      const closed = new Promise((resolve) => child.once('close', resolve));
+      child.kill('SIGTERM');
+      const killer = setTimeout(() => child.kill('SIGKILL'), 15000);
+      await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 20000))]);
+      clearTimeout(killer);
+    }
+    release();
+    process.exit(130);
+  });
+}
 
 const d = await detect();
+
+// Première observation de chaque nouveau HEAD: le délai d'attente du déploiement part de là, pas de la date du commit.
+state.observed ??= {};
+for (const c of d.changes) {
+  const o = state.observed[c.repo];
+  if (!o || o.head !== c.to) state.observed[c.repo] = { head: c.to, at: Date.now() };
+  c.observedAt = state.observed[c.repo].at;
+}
+for (const repo of Object.keys(state.observed)) if (!d.changes.some((c) => c.repo === repo)) delete state.observed[repo];
+saveState(STATE_FILE, state);
 
 if (d.baseline) {
   state.heads = d.heads;
@@ -100,7 +133,8 @@ if (flag('baseline')) {
   process.exit(0);
 }
 
-const nightly = flag('nightly');
+const nightlyPending = existsSync(PENDING_NIGHT_FILE) && readFileSync(PENDING_NIGHT_FILE, 'utf8').trim() === today;
+const nightly = flag('nightly') || nightlyPending;
 const hasChanges = d.changes.length > 0;
 const dueNightly = nightly && state.lastNightlyDate !== today;
 if (!hasChanges && !flag('force') && !dueNightly) {
@@ -181,8 +215,10 @@ const claudeArgs = [
   // ni JavaScript dans la page. En mode non interactif, tout outil absent de cette liste est refusé (donc aucune écriture dans Jira, Gmail, Drive…).
   '--allowedTools', 'mcp__playwright', 'mcp__playwright-2', 'mcp__qa-observer', 'Read', 'Glob', 'Grep', ...JIRA_TOOLS,
   '--disallowedTools', 'Bash', 'Write', 'Edit', 'NotebookEdit', 'WebFetch', 'WebSearch', 'mcp__playwright__browser_evaluate', 'mcp__playwright-2__browser_evaluate',
+  // Même contournement par un autre outil: du JavaScript arbitraire exécuté par Playwright.
+  'mcp__playwright__browser_run_code_unsafe', 'mcp__playwright-2__browser_run_code_unsafe',
 ];
-const child = spawn(process.env.QA_CLAUDE_BIN || 'claude', claudeArgs, {
+child = spawn(process.env.QA_CLAUDE_BIN || 'claude', claudeArgs, {
   cwd: ROOT,
   env: { ...process.env, QA_ENV: 'dev', QA_MAX_ACTIONS: String(SETTINGS.maxActions) },
   stdio: ['pipe', 'pipe', 'pipe'],
@@ -248,7 +284,10 @@ writeFileSync(saved, `${JSON.stringify({ ...base, ...result, tested: d.changes.m
 state.heads = d.heads;
 state.attempts = 0;
 state.runsToday = { date: today, count: runsToday + 1 };
-if (nightly) state.lastNightlyDate = today;
+if (nightly) {
+  state.lastNightlyDate = today;
+  try { unlinkSync(PENDING_NIGHT_FILE); } catch { /* pas de demande en attente */ }
+}
 state.lastRun = { ...base, status: 'ok', overall: result.overall, result: path.relative(ROOT, saved) };
 saveState(STATE_FILE, state);
 

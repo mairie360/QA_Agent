@@ -5,7 +5,7 @@
  * `node tests/nightly.test.mjs`.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,6 +76,8 @@ const at = (minAgo) => ({ commits: [{ date: new Date(Date.now() - minAgo * 60000
 check('délai: un commit de 5 min attend encore ~15 min, un de 30 min peut être testé', settleRemainingMinutes([at(5)], new Date(), 20) >= 14 && settleRemainingMinutes([at(5)], new Date(), 20) <= 15 && settleRemainingMinutes([at(30)], new Date(), 20) === 0);
 check('délai: c’est le commit le plus récent de tous les dépôts qui compte', settleRemainingMinutes([at(60), at(2)], new Date(), 20) > 0);
 
+check('délai: il part de la première observation du HEAD, pas de la date du commit', settleRemainingMinutes([{ ...at(600), observedAt: Date.now() - 2 * 60000 }], new Date(), 20) > 0 && settleRemainingMinutes([{ ...at(1), observedAt: Date.now() - 30 * 60000 }], new Date(), 20) === 0);
+
 // --- Verrou ----------------------------------------------------------------------------------------------------------------
 const lockFile = path.join(tmp, 'lock', 'x.lock');
 const rel = acquireLock(lockFile);
@@ -87,11 +89,18 @@ check('verrou: d’un processus disparu, il est repris', typeof acquireLock(lock
 writeFileSync(lockFile, JSON.stringify({ pid: process.pid, since: Date.now() - 5 * 3600 * 1000 }));
 check('verrou: périmé au-delà de 4 h, même si le processus existe', typeof acquireLock(lockFile) === 'function');
 
+writeFileSync(lockFile, '');
+check('verrou: un fichier vide et récent (création en cours) n’est jamais repris', acquireLock(lockFile) === null);
+const rel2 = (writeFileSync(lockFile, JSON.stringify({ pid: 2 ** 22 + 1, since: 1 })), acquireLock(lockFile));
+writeFileSync(lockFile, JSON.stringify({ pid: process.pid, since: 42 }));
+rel2();
+check('verrou: une libération ne retire pas le verrou d’un autre', existsSync(lockFile));
+
 // --- Résultat de l'agent -------------------------------------------------------------------------------------------------
 const good = () => ({
   version: 1, date: '2026-12-15', env: 'dev', reportDir: 'reports/2026-12-15-dev-abcd', summary: 'Tout va bien.',
   changes: [{ id: 'MAIR-1500', title: 'Ajouter un membre à un groupe depuis la fiche', repos: ['Mairie360_BFF'], tickets: ['MAIR-1500'], verdict: 'fonctionne', reason: 'Joué.', evidence: 'journal 12' }],
-  smoke: { verdict: 'fonctionne', features: [{ id: 'F1', status: 'passé', note: '' }] },
+  smoke: { verdict: 'fonctionne', features: ['F1', 'F18', 'F21', 'F38', 'F46', 'F53'].map((id) => ({ id, status: 'passé', note: '' })) },
   bugs: [],
 });
 check('validateResult: un résultat complet est valide', validateResult(good()).length === 0, validateResult(good()).join('; '));
@@ -100,6 +109,7 @@ check('validateResult: refuse verdict inconnu, ticket mal typé, smoke absent, b
   (x) => { x.changes[0].verdict = 'ok'; }, (x) => { x.changes[0].tickets = 'MAIR-1'; }, (x) => { delete x.smoke; },
   (x) => { x.bugs = [{ title: 't', severity: 'Critique', steps: [], expected: 'a', observed: 'b' }]; }, (x) => { x.env = 'staging'; }, (x) => { x.date = '15/12/2026'; },
 ].every(bad));
+check('validateResult: les six features du smoke sont exigées, une seule fois chacune', bad((x) => { x.smoke.features = [{ id: 'F1', status: 'passé' }]; }) && bad((x) => { x.smoke.features.push({ id: 'F1', status: 'passé' }); }) && bad((x) => { x.smoke.features[0].id = 'F2'; }) && !bad((x) => { x.smoke.features[5].status = 'non joué'; }));
 check('validateResult: "non testable" est permis pour un changement, pas pour le smoke', !bad((x) => { x.changes[0].verdict = 'non testable'; }) && bad((x) => { x.smoke.verdict = 'non testable'; }));
 const oc = (mut) => { const x = good(); mut(x); return computeOverall(x); };
 check('computeOverall: ok si tout passe et rien de cassé', oc(() => {}) === 'ok');
@@ -114,6 +124,7 @@ const reportDir = path.join(ROOT, 'reports', `zz-test-nightly-${process.pid}`);
 const writeFake = (body) => { writeFileSync(fakeClaude, `#!/usr/bin/env node\n${body}\n`); chmodSync(fakeClaude, 0o755); };
 const env = { ...process.env, QA_GIT_BASE: base, QA_NIGHTLY_STATE_DIR: state, QA_NIGHTLY_SKIP_PREFLIGHT: '1', QA_CLAUDE_BIN: fakeClaude, QA_DOTENV_DIR: tmp, QA_NIGHTLY_MAX_ATTEMPTS: '2', QA_ENV: '' };
 delete env.QA_ENV;
+delete env.QA_PUBLISH_CMD; // le test ne doit jamais atteindre le vrai hook de publication
 const run = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'nightly', 'run.mjs'), ...args], { cwd: ROOT, env, encoding: 'utf8', timeout: 120000 });
 const stateOf = () => JSON.parse(readFileSync(path.join(state, 'nightly.json'), 'utf8'));
 
@@ -147,6 +158,10 @@ mkdirSync(reportDir, { recursive: true });
 const okResult = { ...good(), reportDir: path.relative(ROOT, reportDir) };
 writeFake(`const fs = require("node:fs"); process.stdin.resume(); process.stdin.on("end", () => { fs.writeFileSync(${JSON.stringify(path.join(reportDir, 'nightly.json'))}, ${JSON.stringify(JSON.stringify(okResult))}); console.log(JSON.stringify({ is_error: false, result: "ok", num_turns: 42 })); });`);
 commit('Mairie360_API', 'feat(calendar): MAIR-1700 Show the week number', '', new Date(Date.now() - 3600 * 1000));
+// Un commit vieux d'une heure mais vu à l'instant attend quand même: le délai part de l'observation du HEAD.
+p = run();
+check('pilote: un commit ancien mais poussé à l’instant attend le délai de déploiement', p.status === 0 && /trop récent/.test(p.stdout) && stateOf().observed?.Mairie360_API?.at > Date.now() - 120000);
+{ const f = path.join(state, 'nightly.json'); const x = stateOf(); for (const o of Object.values(x.observed)) o.at -= 30 * 60000; writeFileSync(f, JSON.stringify(x)); }
 p = run();
 const st = stateOf();
 check('pilote: résultat valide → passage terminé, référence avancée, verdict calculé', p.status === 0 && st.lastRun.status === 'ok' && st.lastRun.overall === 'ok' && st.heads.Mairie360_API === (await remoteHeads(cfg, { base })).Mairie360_API, `${p.status} ${p.stdout.trim().slice(-160)}`);
@@ -154,10 +169,16 @@ const saved = readdirSync(path.join(state, 'results')).map((f) => JSON.parse(rea
 const okSaved = saved.filter((x) => x.overall === 'ok');
 check('pilote: le résultat est conservé avec ce qui a été testé', okSaved.length === 1 && okSaved[0].tested.some((t) => t.repo === 'Mairie360_API') && okSaved[0].model === 'claude-sonnet-5-5');
 
+// Verrou occupé à l'heure du passage de nuit: la demande est gardée, un poll ordinaire la joue ensuite.
+const busyLock = path.join(state, 'nightly.lock');
+writeFileSync(busyLock, JSON.stringify({ pid: process.pid, since: Date.now() }));
 p = run('--nightly');
-check('pilote --nightly sans changement: un smoke (consignes « smoke seul »), puis plus rien le même jour', p.status === 0 && Boolean(stateOf().lastNightlyDate) && /Passage smoke/.test(p.stdout));
+check('pilote --nightly avec le verrou pris: demande mise en attente', p.status === 0 && /mis en attente/.test(p.stdout) && existsSync(path.join(state, 'nightly.pending')) && !stateOf().lastNightlyDate);
+rmSync(busyLock);
+p = run();
+check('pilote: un poll ordinaire joue le smoke de nuit en attente', p.status === 0 && Boolean(stateOf().lastNightlyDate) && /Passage smoke/.test(p.stdout) && !existsSync(path.join(state, 'nightly.pending')));
 p = run('--nightly');
-check('pilote --nightly une seconde fois le même jour: rien à faire', p.status === 0 && /Rien de neuf/.test(p.stdout));
+check('pilote --nightly le même jour que le smoke: rien à faire', p.status === 0 && /Rien de neuf/.test(p.stdout));
 
 rmSync(reportDir, { recursive: true, force: true });
 rmSync(tmp, { recursive: true, force: true });

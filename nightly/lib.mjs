@@ -4,7 +4,7 @@
  */
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { closeSync, existsSync, openSync, readFileSync, unlinkSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
+import { existsSync, linkSync, readFileSync, statSync, unlinkSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,6 +14,7 @@ const exec = promisify(execFile);
 export const MAIR_KEY = /\bMAIR-\d+\b/g;
 export const VERDICTS = ['fonctionne', 'fonctionne avec réserves', 'ne fonctionne pas', 'introuvable ou non déployée', 'non concluant', 'non testable'];
 export const SEVERITIES = ['Critique', 'Élevée', 'Moyenne', 'Faible'];
+export const SMOKE_FEATURES = ['F1', 'F18', 'F21', 'F38', 'F46', 'F53'];
 export const FEATURE_STATUSES = ['passé', 'échoué', 'bloqué', 'non joué'];
 export const OVERALL = ['ok', 'attention', 'bloque'];
 
@@ -104,7 +105,9 @@ export function ticketsOf(changes) {
 
 /** Minutes à attendre avant de tester: le dernier commit doit avoir laissé le temps à l'image de se construire et de se déployer. */
 export function settleRemainingMinutes(changes, now = new Date(), settleMin = 20) {
-  const times = changes.flatMap((c) => c.commits.map((k) => Date.parse(k.date))).filter(Number.isFinite);
+  // `observedAt` (ms): première fois que le pilote a vu ce HEAD. La date du commit ne dit pas quand il a été poussé
+  // (un commit d'hier poussé maintenant n'a pas encore été déployé); elle ne sert que si aucune observation n'est connue.
+  const times = changes.flatMap((c) => (Number.isFinite(c.observedAt) ? [c.observedAt] : c.commits.map((k) => Date.parse(k.date)))).filter(Number.isFinite);
   if (!times.length) return 0;
   const ageMin = (now.getTime() - Math.max(...times)) / 60000;
   return Math.max(0, Math.ceil(settleMin - ageMin));
@@ -128,25 +131,54 @@ export function saveState(file, state) {
   renameSync(tmp, file);
 }
 
-/** Verrou à fichier: une seule session à la fois (la machine de dev n'a pas de marge). Rend `release`, ou null si une session tourne. */
+/**
+ * Verrou à fichier: une seule session à la fois (la machine de dev n'a pas de marge). Rend `release`, ou null si une session tourne.
+ * Le fichier est créé complet d'un coup (écriture d'un fichier temporaire puis `link`, atomique): jamais de verrou vide visible.
+ * Reprise d'un verrou périmé: déplacement atomique du fichier, puis contrôle que c'est bien celui qu'on avait lu.
+ */
 export function acquireLock(file, { staleMs = 4 * 3600 * 1000, now = Date.now() } = {}) {
   mkdirSync(path.dirname(file), { recursive: true });
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const fd = openSync(file, 'wx');
-      writeFileSync(fd, JSON.stringify({ pid: process.pid, since: now }));
-      closeSync(fd);
-      return () => { try { unlinkSync(file); } catch { /* déjà retiré */ } };
-    } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
+  const mine = JSON.stringify({ pid: process.pid, since: now });
+  const tmp = `${file}.${process.pid}.tmp`;
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+  const release = () => {
+    try { if (readFileSync(file, 'utf8') === mine) unlinkSync(file); } catch { /* déjà retiré, ou repris par un autre */ }
+  };
+  try {
+    writeFileSync(tmp, mine);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        linkSync(tmp, file);
+        return release;
+      } catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+      }
+      let raw;
+      try { raw = readFileSync(file, 'utf8'); } catch (e) {
+        if (e.code === 'ENOENT') continue; // libéré entre-temps: on réessaie
+        return null; // lecture incertaine: on ne reprend jamais
+      }
       let holder = null;
-      try { holder = JSON.parse(readFileSync(file, 'utf8')); } catch { /* verrou corrompu: considéré périmé */ }
-      const alive = holder?.pid && (() => { try { process.kill(holder.pid, 0); return true; } catch { return false; } })();
-      if (alive && now - (holder.since ?? 0) < staleMs) return null;
-      try { unlinkSync(file); } catch { /* repris par un autre */ }
+      try { holder = JSON.parse(raw); } catch { /* illisible */ }
+      let stale;
+      if (holder?.pid) stale = !alive(holder.pid) || now - (holder.since ?? 0) >= staleMs;
+      else { try { stale = now - statSync(file).mtimeMs >= staleMs; } catch { stale = false; } } // contenu illisible: seulement s'il est vieux
+      if (!stale) return null;
+      const aside = `${file}.stale-${process.pid}`;
+      try { renameSync(file, aside); } catch { continue; } // un autre l'a repris
+      let moved = null;
+      try { moved = readFileSync(aside, 'utf8'); } catch { /* ignoré */ }
+      if (moved !== raw) { // ce n'était plus le verrou périmé lu: on le remet s'il n'y en a pas de nouveau
+        try { linkSync(aside, file); } catch { /* un autre verrou existe déjà */ }
+        try { unlinkSync(aside); } catch { /* ignoré */ }
+        return null;
+      }
+      try { unlinkSync(aside); } catch { /* ignoré */ }
     }
+    return null;
+  } finally {
+    try { unlinkSync(tmp); } catch { /* ignoré */ }
   }
-  return null;
 }
 
 const isStr = (v) => typeof v === 'string' && v.trim() !== '';
@@ -176,8 +208,10 @@ export function validateResult(r) {
     need(VERDICTS.filter((v) => v !== 'non testable').includes(s.verdict), 'smoke.verdict invalide');
     need(Array.isArray(s.features), 'smoke.features doit être un tableau');
     for (const [i, f] of (Array.isArray(s.features) ? s.features : []).entries()) {
-      need(/^F\d+$/.test(f?.id ?? '') && FEATURE_STATUSES.includes(f?.status), `smoke.features[${i}]: id Fnn et status parmi ${FEATURE_STATUSES.join(' | ')}`);
+      need(SMOKE_FEATURES.includes(f?.id) && FEATURE_STATUSES.includes(f?.status), `smoke.features[${i}]: id parmi ${SMOKE_FEATURES.join(' | ')} et status parmi ${FEATURE_STATUSES.join(' | ')}`);
     }
+    const ids = (Array.isArray(s.features) ? s.features : []).map((f) => f?.id);
+    for (const id of SMOKE_FEATURES) need(ids.filter((x) => x === id).length === 1, `smoke.features: exactement une entrée pour ${id} (« non joué » si le parcours n’a pas été couvert)`);
   }
   need(Array.isArray(r.bugs), 'bugs doit être un tableau');
   for (const [i, b] of (Array.isArray(r.bugs) ? r.bugs : []).entries()) {

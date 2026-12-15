@@ -39,9 +39,11 @@ Joue ces features du plan ATP (`missions/atp/`, les comptes `atp-*` du seed, un 
 | F21 | création d'un projet marqué `[QA-xxxx]` (`atp-responsable`) |
 | F38 | création d'un événement marqué (`atp-responsable`) |
 | F46 | message direct (`atp-employe` vers `atp-maire`) |
-| F53 | démarrage du cours de démonstration (`atp-employe`) |
+| F53 | démarrage du cours de démonstration (un apprenant dont le cours est « Non commencé », voir ci-dessous) |
 
-Statut par feature: `passé` · `échoué` · `bloqué` · `non joué`. Si un parcours est cassé avant ton action (connexion impossible, écran blanc, 502), note-le, **ne cherche pas à contourner**, passe à la feature suivante.
+F53: le cours se démarre une seule fois par apprenant et le seed ne le remet pas à zéro. Ne suppose donc pas que `atp-employe` convient: regarde (`missions/atp/06-elearning.md`) quel apprenant a encore le cours « Non commencé », journalise lequel et son état de départ, puis joue F53 avec lui. Si aucun ne convient, F53 est `bloqué` (raison: plus d'apprenant « Non commencé »), tu ne crées pas de cours ni d'apprenant.
+
+Statut par feature (exactement une entrée pour chacune des six, `non joué` si tu ne l'as pas couverte): `passé` · `échoué` · `bloqué` · `non joué`. Si un parcours est cassé avant ton action (connexion impossible, écran blanc, 502), note-le, **ne cherche pas à contourner**, passe à la feature suivante.
 Verdict du smoke: `fonctionne` si tout passe, `fonctionne avec réserves` si un échec est mineur, `ne fonctionne pas` si une feature est échouée ou bloquée sur un parcours central (connexion, tableau de bord), `non concluant` si l'instance est indisponible.
 
 ## Budget et ordre

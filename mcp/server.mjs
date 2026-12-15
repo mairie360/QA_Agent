@@ -167,7 +167,10 @@ server.registerTool(
     const run = currentRun();
     const problems = validateResult(result);
     const body = JSON.stringify(result, null, 2);
-    if (secretValues().some((v) => v && body.includes(v))) problems.push('le résultat contient une valeur secrète de l’environnement: retire-la');
+    // Les chaînes sont contrôlées avant la sérialisation: JSON échappe `"` et `\`, ce qui masquerait un mot de passe qui en contient.
+    const strings = [];
+    (function walk(x) { if (typeof x === 'string') strings.push(x); else if (x && typeof x === 'object') Object.entries(x).forEach(([k, v]) => { strings.push(k); walk(v); }); })(result);
+    if (secretValues().some((v) => v && (body.includes(v) || strings.some((s) => s.includes(v))))) problems.push('le résultat contient une valeur secrète de l’environnement: retire-la');
     if (problems.length) return { ok: false, problems };
     const file = path.join(run.dir, 'nightly.json');
     writeFileSync(file, `${body}\n`);
