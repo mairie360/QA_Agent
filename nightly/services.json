@@ -1,0 +1,13 @@
+{
+  "org": "mairie360",
+  "branch": "main",
+  "note": "Les dépôts dont un commit sur main change ce que voit un utilisateur de dev. Les libs (API_lib, bffs_lib, lib-components) arrivent par ces services et ne sont pas suivies à part.",
+  "services": [
+    { "repo": "Auth_API", "image": "auth-api", "kind": "api" },
+    { "repo": "Mairie360_API", "image": "mairie360-api", "kind": "api" },
+    { "repo": "Mairie360_BFF", "image": "bff-mairie360", "kind": "bff" },
+    { "repo": "Login_Web_Service", "image": "login-front", "kind": "front", "versionShownOnLogin": true },
+    { "repo": "Mairie360_Web_Service", "image": "mairie360-front", "kind": "front" },
+    { "repo": "Database", "image": "database", "kind": "database" }
+  ]
+}

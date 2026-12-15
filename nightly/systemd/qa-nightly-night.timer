@@ -1,0 +1,11 @@
+[Unit]
+Description=QA_Agent: passage de nuit sur dev
+
+[Timer]
+# 3 h (Europe/Paris): après le passage d'Argo CD / d'image-updater de la nuit, avant le réveil.
+OnCalendar=*-*-* 03:00:00 Europe/Paris
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

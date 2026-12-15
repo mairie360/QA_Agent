@@ -1,0 +1,12 @@
+[Unit]
+Description=QA_Agent: passage de nuit sur dev (changements + smoke)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=qa
+WorkingDirectory=/opt/qa_agent
+ExecStart=/usr/bin/env node nightly/run.mjs --nightly
+TimeoutStartSec=3h
+Nice=10

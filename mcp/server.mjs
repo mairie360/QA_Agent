@@ -14,7 +14,10 @@ import { BUG_FIELDS, FEATURE_SECTIONS, MISSION_SECTIONS, alias, describeRun, jou
 import { describe, query, tables } from '../harness/db.mjs';
 import { redis } from '../harness/redis.mjs';
 import { waitForMail } from '../harness/mail.mjs';
-import { cfg } from '../harness/config.mjs';
+import { cfg, secretValues } from '../harness/config.mjs';
+import { validateResult } from '../nightly/lib.mjs';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { emailOf } from '../seed/drivers/users.mjs';
 
 const server = new McpServer({ name: 'qa-observer', version: '1.0.0' });
@@ -152,6 +155,24 @@ server.registerTool(
     inputSchema: { markdown: z.string().min(200) },
   },
   safe(({ markdown }) => writeReport(markdown)),
+);
+
+server.registerTool(
+  'nightly_result',
+  {
+    description: 'Passage de nuit seulement (nightly/prompt.md): enregistre le résultat structuré du passage dans le dossier de la session (nightly.json), APRÈS report_write. Refusé avec la liste des problèmes si le format n’est pas respecté ou si une valeur secrète de l’environnement s’y trouve: corrige et réessaie.',
+    inputSchema: { result: z.record(z.string(), z.unknown()).describe('Objet au format décrit dans nightly/prompt.md (version, date, env, reportDir, summary, changes, smoke, bugs)') },
+  },
+  safe(({ result }) => {
+    const run = currentRun();
+    const problems = validateResult(result);
+    const body = JSON.stringify(result, null, 2);
+    if (secretValues().some((v) => v && body.includes(v))) problems.push('le résultat contient une valeur secrète de l’environnement: retire-la');
+    if (problems.length) return { ok: false, problems };
+    const file = path.join(run.dir, 'nightly.json');
+    writeFileSync(file, `${body}\n`);
+    return { ok: true, path: path.relative(process.cwd(), file) };
+  }),
 );
 
 server.registerTool(
