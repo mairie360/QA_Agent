@@ -1,6 +1,6 @@
 # Mettre en place STAGING
 
-> **Pas encore pris en charge.** Staging tourne encore sur l'ancienne plateforme (8 fronts, un BFF par domaine) alors que QA_Agent cible la plateforme fusionnée: `doctor` et le seed y échouent. Ce guide redevient valable quand staging aura reçu la plateforme fusionnée; d'ici là, utiliser dev.
+> **Staging a reçu la plateforme fusionnée** (confirmé le 2026-12-15: `app.staging.mairie360-eip.fr` répond comme `app.dev`, `dashboard.staging` redirige vers lui, comme en dev). Ce guide n'a pas encore été rejoué de bout en bout sur staging: valide `doctor` et `seed:plan` (§ 4-5) avant une première session réelle, et signale tout écart.
 
 **Usage recommandé:** les **missions** (persona + données à créer/modifier/supprimer + scénario), jouées par l'agent pour des retours d'usage reproductibles d'une version à l'autre.
 Cible: `https://login.staging.mairie360-eip.fr` (connexion) et `https://app.staging.mairie360-eip.fr` (front unique, une section par module: `administration`, `projets`, `calendrier`, `messagerie`, `e-learning`, `parametres`) — déployé par Argo CD depuis le dépôt Deploiment (`clusters/mairie360/instances/staging/values.yaml`).
