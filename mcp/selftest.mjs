@@ -51,7 +51,7 @@ check('descriptions d’outils sans environnement figé', !listed.some((t) => /(
 // Plus de route d'administration pour changer un mot de passe: l'agent passe par « Mot de passe oublié ».
 const seedTool = listed.find((t) => t.name === 'seed_account');
 check('seed_account: récupération par « mot de passe oublié »', /oublié/.test(seedTool.description) && !/réinitialise le mot de passe depuis l’écran d’administration/.test(seedTool.description));
-check('outils exposés', ['run_start', 'run_alias', 'journal', 'db_query', 'redis_read', 'mail_wait', 'snapshot', 'snapshot_diff', 'report_write'].every((t) => tools.includes(t)), tools.join(', '));
+check('outils exposés', ['run_start', 'run_alias', 'journal', 'db_query', 'redis_read', 'mail_wait', 'snapshot', 'snapshot_diff', 'report_write', 'nightly_result'].every((t) => tools.includes(t)), tools.join(', '));
 check('aucun outil d’écriture applicative', !tools.some((t) => /create|update|delete|write_db|exec/.test(t.replace('report_write', ''))));
 
 const start = await call('run_start', { persona: 'Agent d’accueil', mission: 'Test de fumée', behavior: 'pressé' });
@@ -139,6 +139,15 @@ const okFeature = await call('report_write', { markdown: FEATURE_SECTIONS.map((s
 check('rapport « feature » accepté', okFeature.json.ok === true && okFeature.json.env === 'staging', okFeature.json.path);
 const st = await call('run_status');
 check('run_status indique env et mode', st.json.env === 'staging' && st.json.mode === 'feature');
+
+// Passage de nuit: le résultat structuré est validé à l'écriture et ne peut pas porter de secret.
+const nightlyOk = { version: 1, date: '2026-12-15', env: 'dev', reportDir: 'reports/x', summary: 'Rien à signaler.', changes: [], smoke: { verdict: 'fonctionne', features: ['F1', 'F18', 'F21', 'F38', 'F46', 'F53'].map((id) => ({ id, status: 'passé', note: '' })) }, bugs: [] };
+const nrBad = await call('nightly_result', { result: { ...nightlyOk, smoke: { verdict: 'super', features: [] } } });
+check('nightly_result refuse un résultat mal formé et dit pourquoi', nrBad.json.ok === false && nrBad.json.problems.some((p) => /smoke\.verdict/.test(p)), nrBad.json.problems?.join('; '));
+const nrSecret = await call('nightly_result', { result: { ...nightlyOk, summary: 'mot de passe: Seed-Password-1' } });
+check('nightly_result refuse un résultat qui contient un secret', nrSecret.json.ok === false && nrSecret.json.problems.some((p) => /secr/.test(p)), nrSecret.json.problems?.join('; '));
+const nrOk = await call('nightly_result', { result: nightlyOk });
+check('nightly_result écrit nightly.json dans le dossier de la session', nrOk.json.ok === true && existsSync(path.join(ROOT, nrOk.json.path)) && /nightly\.json$/.test(nrOk.json.path), nrOk.json.path);
 
 await client.close();
 for (const f of [good.json.path, okFeature.json.path]) if (f) rmSync(path.join(ROOT, path.dirname(f)), { recursive: true, force: true });

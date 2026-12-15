@@ -1,0 +1,14 @@
+[Unit]
+Description=QA_Agent: tester dev s'il y a du nouveau sur main
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=qa
+WorkingDirectory=/opt/qa_agent
+ExecStart=/usr/bin/env node nightly/run.mjs
+# Une session peut durer jusqu'à QA_NIGHTLY_TIMEOUT_MIN (90 min par défaut) + seed et vérifications.
+TimeoutStartSec=3h
+# Le verrou du pilote empêche deux sessions en même temps; systemd ne relance pas un oneshot déjà actif.
+Nice=10

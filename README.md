@@ -5,7 +5,7 @@ se sert de l'application **uniquement par son interface web**, note ce qu'il fai
 puis **évalue sa propre session** : ce qui a marché, ce qui l'a gêné, ce qui est cassé.
 
 **À quoi ça sert :** donner aux développeurs un retour d'*usage* — pas seulement « ça répond 200 », mais « une personne peut-elle faire son travail avec ça ? ».
-**Ce que ce n'est pas :** une CI automatique. Un développeur lance une session quand il en a besoin.
+**Ce que ce n'est pas :** une CI automatique. Un développeur lance une session quand il en a besoin. Une exception, à part: le **passage de nuit** sur dev (`docs/nightly.md`), un serveur qui teste tout seul ce qui vient d'être poussé.
 
 ## Comment ça fonctionne
 
@@ -80,6 +80,7 @@ mcp/server.mjs     outils de l'agent hors navigateur : journal, observation en l
 harness/           code partagé : profils d'environnement, base, Redis, e-mails, état de session
 local/             la plateforme complète en docker compose (images de dev), HTTPS, Mailpit
 scripts/, sql/     port-forward vers staging/dev ; rôle Postgres en lecture seule
+nightly/           le passage de nuit sur dev: détection des changements, consignes de l'agent autonome, pilote, unités systemd (docs/nightly.md)
 docs/              guides de mise en place par environnement, check-list, mode fonctionnalité, intégration
 tests/             tests sans réseau : seed, lecteur Mailpit, validation du compose
 reports/           journal, captures et rapport de chaque session (ignoré par git)
