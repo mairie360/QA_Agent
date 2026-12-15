@@ -105,6 +105,7 @@ Le rapport est **refusé par l'outil s'il manque une section** ou un de ces cham
 - Le navigateur a **les droits de la persona** dans l'interface : un environnement de test doit rester un environnement de test, avec des données fictives.
 - Le rapport est **l'avis d'un modèle** jouant un rôle : utile pour repérer frictions et incohérences, pas une mesure. Une session de test n'est pas une preuve d'absence de défauts.
 - Une session consomme beaucoup d'appels au modèle.
+- **Pas de test de charge ni de pentest par l'agent testeur lui-même.** Il est volontairement lent, en lecture seule et limité aux droits de sa persona : mal taillé pour bombarder des requêtes ou sonder des failles bas niveau. Pour ça, deux skills Claude Code dans `.claude/skills/` de ce repo : `/perf-audit` (étape 3bis : montée en charge sur dev/staging jusqu'au premier signe de dégradation, jamais jusqu'à la casse complète ; le reste de l'audit a besoin du checkout EIP complet à côté) et `/pentest` (sur dev/staging : récupération de données, suppression, élévation de droits applicative/serveur — toujours en preuve de concept, jamais une exploitation menée à son terme). Les deux refusent par construction de faire réellement tomber ou de réellement détruire des données sur un environnement partagé par l'équipe.
 
 ### Ce qui est vérifié, et ce qui ne l'est pas
 

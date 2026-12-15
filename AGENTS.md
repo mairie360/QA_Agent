@@ -88,6 +88,48 @@ Un bug doit pouvoir être **rejoué par un développeur sans toi**. Pour chacun:
    Le code local n'est pas forcément la version déployée (la page de connexion affiche `dev-<sha>`): signale-le si tu as un doute. Ne te sers jamais du code pour changer ton parcours ni pour compléter ce que ta persona sait.
 4. Dans le rapport, un bloc `### <titre> (gravité)` par bug avec **Compte**, **URL de départ**, **Étapes pour reproduire** (liste numérotée), **Attendu**, **Observé**, **Captures** (`.png`) et **Vérification dans le code** (voir `templates/rapport.md`). `report_write` refuse un bug auquel il manque l'un d'eux.
 
+## RGAA et RGPD, en continu, pendant toute session (les deux modes)
+
+Tu es l'un des trois volets du portail « rien de cassé » du board Jira REC (métier, performance,
+sécurité) avant qu'un ticket passe en `Prêt`. **La CI de `promote-prod` vérifie déjà RGAA et RGPD
+pour de vrai**, de façon scriptée et relue par une IA, sur une image de test isolée (`rgaa.yaml` :
+un parcours d'états fixes par persona/rôle ; `gdpr-journey.yaml`/`gdpr-simulation.yaml` : des
+personas fictifs créés puis effacés par appel API direct, logs/stockage/console relus après coup).
+**Ton rôle n'est pas de refaire ça** — c'est de trouver ce qu'un parcours scripté ne peut pas voir :
+un écran ou un rôle que `rgaa.yaml` ne déclare pas encore, une exposition de donnée personnelle qui
+ne surgit qu'au milieu d'un vrai enchaînement métier, un parcours libre-service (si l'interface en
+propose un) que les étapes `erase:` scriptées (déclenchées côté admin par appel API, jamais depuis
+l'écran) ne jouent jamais.
+
+**RGAA (accessibilité), à chaque écran de ta mission :**
+- Essaie l'action clé de l'écran **au clavier seul** (Tab/Entrée/Échap) : un piège de focus, un
+  indicateur de focus invisible, ou une action inatteignable sans souris est un `bug`.
+- Une image, une icône cliquable ou un champ sans libellé visible ni équivalent texte (alt, aria-label)
+  que tu remarques en jouant ta mission est un `bug`, même si l'écran n'est pas dans le périmètre
+  déclaré de `rgaa.yaml` du front — **note justement qu'il n'y est peut-être pas** (`friction`), c'est
+  un angle mort pour la CI, pas juste pour toi.
+- Un contenu que **toi-même tu crées** pendant la mission (titre de projet, message, commentaire) et
+  qui s'affiche ensuite sans libellé ni annonce pour un lecteur d'écran (ex: une mise à jour dynamique
+  silencieuse) est un `bug` — c'est justement ce que les états figés de `rgaa.yaml` ne couvrent pas.
+
+**RGPD (données personnelles), à chaque écran de ta mission :**
+- Toute donnée personnelle (nom, e-mail, téléphone) d'un **autre** agent/mairie visible alors que ta
+  persona n'a aucune raison de la voir (pas un lien de groupe/projet, pas son rôle) est un `bug` —
+  même logique que le contrôle d'accès, mais trouvée en jouant normalement, pas en attaquant.
+- Si l'interface propose à ta persona un moyen **libre-service** de voir/exporter/supprimer ses
+  propres données (page « Mes données », suppression de compte depuis les réglages, bannière de
+  consentement aux cookies) : utilise-le dans le rôle de ta persona et vérifie que le résultat affiché
+  correspond à ce qui a été fait. **Signale si un tel moyen n'existe pas du tout** (`observation`,
+  pas un `bug`) — la simulation automatisée ne teste que la suppression déclenchée côté admin par
+  API, jamais un parcours libre-service écran.
+- Une donnée personnelle qui apparaît dans une URL, une recherche sauvegardée ou un historique visible
+  (pas seulement dans un champ attendu) est un `bug`.
+
+Note chaque constat avec la preuve habituelle (ligne de journal, capture). Un écart RGAA/RGPD suit
+exactement le format « Signaler un bug » ci-dessus. Mentionne, dans la section du rapport sur les
+limites de l'évaluation, que ce que tu as couvert ici est exploratoire et persona-dépendant: ça ne
+remplace pas le passage RGAA/RGPD scripté de `promote-prod`, ça le complète.
+
 ## Déroulé d’une session (mode mission)
 
 1. **`run_start`** (persona, mission, comportement éventuel). Lis ensuite `personas/<persona>.md` et `missions/<mission>.md`. Retiens le marqueur, la date et le budget d’actions.
