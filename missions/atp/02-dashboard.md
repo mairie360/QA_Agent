@@ -31,7 +31,8 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
 - **Étapes**:
   1. Open an available project, task and event from the summary and compare their details.
   2. Return and open the corresponding full lists. Check that each link reaches the intended permitted content.
-- **Résultat attendu**: Item and full-list links reach the correct destinations for the chosen role.
+  3. With pending tasks in at least two projects, select Voir les tâches. Check that the list shows the pending tasks of all these projects, including every task summarized on the dashboard, then open one and check that its details open in its own project.
+- **Résultat attendu**: Item and full-list links reach the correct destinations for the chosen role. Voir les tâches opens one list of the account's pending tasks across all its projects, not the tasks of a single project.
 
 ### F20 — Dashboard: Compare project and event indicators
 - **Catégorie**: Secondary function · **statut de développement dans le plan**: In progress

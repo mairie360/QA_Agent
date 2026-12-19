@@ -23,7 +23,7 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
   1. As Manager, select Nouveau projet. Enter the title, description, Technical services and deadline. Select Suivant, choose yourself as Responsable and a priority. Skip optional tasks with Passer au récapitulatif, then select Créer le projet. Repeat for Community hall refurbishment, Completed works and Obsolete works.
   2. As Mayor, use the same process for Reception desk planning in Administrative services, assigned to Reception colleague. Keep its link for F23.
   3. Return to Manager. Refresh and keep all four projects. Note a word from the main description for F25.
-- **Résultat attendu**: All four projects retain their entered details and group context. The main project must remain through F55.
+- **Résultat attendu**: All four projects retain their entered details and group context. The main project must remain through F57.
 
 ### F22 — Projects: Maintain direct project assignments
 - **Catégorie**: Critical feature · **statut de développement dans le plan**: In progress

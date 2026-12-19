@@ -78,8 +78,9 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
 - **Prérequis**: Account: Manager (Responsable) only. Use Weekly service meeting with your team suffix. Choose a future first date, the same weekday for three consecutive weeks and a last occurrence date.
 - **Étapes**:
   1. Select Créer. Enter the title, times and location, set Catégorie to Réunion and Récurrence to Chaque semaine. Set Intervalle to 1, select the weekday and enter Fin de récurrence. Save.
-  2. Check the three weekly occurrences. Open one, select Modifier and change the series time or location. Save and refresh. Check all three and confirm none appears after the end date. Keep the series.
-- **Résultat attendu**: The series follows the saved recurrence rule and edits without duplicates or out-of-range dates.
+  2. Check the three weekly occurrences. Open the second one, select Modifier and change the series time or location. Save and refresh. Check all three and confirm none appears after the end date. Keep the series.
+  3. Open the first, second and last occurrences in turn. Check that the details of each one show its own date. Check that the series still starts on its original date, although it was edited from the second occurrence.
+- **Résultat attendu**: The series follows the saved recurrence rule and edits without duplicates or out-of-range dates. The details of each occurrence show the date of that occurrence, not the first date of the series.
 
 ### F45 — Calendar: Delete an obsolete event
 - **Catégorie**: Secondary function · **statut de développement dans le plan**: In progress
