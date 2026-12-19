@@ -53,10 +53,10 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
 - **Objectif**: Publish a usable course with uploaded files and enrol a learner.
 - **Prérequis**: Account: Administrator (Admin) only. Use the two files named in the mission context and add the session marker to the course title. Do not touch any other course.
 - **Étapes**:
-  1. Open E-learning and create a course with three chapters: one with the MP4 uploaded as a video, one with the PDF uploaded as a PDF, one with a content that has no file. Enter the durations, with a chapter total equal to the sum of its contents, then save.
-  2. Refresh and reopen the course for editing. Check that the title, chapters, both files and the durations are retained, then close without changes.
+  1. Open E-learning and create a course with three chapters: one with the MP4 uploaded as a video, one with the PDF uploaded as a PDF, one with a content that has no file. Enter a duration for each content. Check that the form asks for no chapter duration and no total duration, then save.
+  2. Refresh and reopen the course for editing. Check that the title, chapters, both files and the content durations are retained, then close without changes. Check that the chapter and course durations displayed are the sums of the content durations.
   3. Enrol Employee (Employé) and check that the learner list shows them as not started. Keep the course.
-- **Résultat attendu**: Both files upload without error. The course appears once in the catalog with its chapters, files and durations, and the chosen learner is enrolled.
+- **Résultat attendu**: Both files upload without error. The course appears once in the catalog with its chapters, files and calculated durations, and the chosen learner is enrolled.
 
 ### F57 — E-learning: Follow the created course to the end
 - **Catégorie**: Critical feature · **statut de développement dans le plan**: hors plan (ajout du QA)

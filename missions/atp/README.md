@@ -22,10 +22,11 @@ Le comportement attendu ci-dessous a été décidé par l'équipe après la rece
 |---|---|---|
 | F2, F6 | Le rôle se choisit à la création du compte, en une seule étape, sans faux message de conflit (Guest compris) | MAIR-1497 |
 | F19 | « Voir les tâches » ouvre une liste des tâches en attente de tous les projets | MAIR-1495 |
+| F34, F36 | Le filtre « Terminé » n'affiche pas « aucune tâche » à côté de la tâche trouvée ; un projet clôturé ne propose plus de commenter et son historique montre la clôture | MAIR-1501 |
 | F44 | Le détail d'une occurrence affiche sa propre date | MAIR-1498 |
 | F52 | Les références « # » à une tâche et à un événement sont cliquables, comme celle à un projet | MAIR-1499 |
 | F54, F55 | Un contenu sans fichier peut être marqué terminé | MAIR-1496 |
-| F56, F57 | Créer une formation avec une vraie vidéo et un vrai PDF, la suivre jusqu'au bout (absent du plan) | — |
+| F56, F57 | Créer une formation avec une vraie vidéo et un vrai PDF, la suivre jusqu'au bout (absent du plan). Les durées de chapitre et de formation ne se saisissent plus, elles sont calculées | MAIR-1500 |
 
 ## Lancer
 
