@@ -23,7 +23,7 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
   1. As Manager, select Nouveau projet. Enter the title, description, Technical services and deadline. Select Suivant, choose yourself as Responsable and a priority. Skip optional tasks with Passer au récapitulatif, then select Créer le projet. Repeat for Community hall refurbishment, Completed works and Obsolete works.
   2. As Mayor, use the same process for Reception desk planning in Administrative services, assigned to Reception colleague. Keep its link for F23.
   3. Return to Manager. Refresh and keep all four projects. Note a word from the main description for F25.
-- **Résultat attendu**: All four projects retain their entered details and group context. The main project must remain through F55.
+- **Résultat attendu**: All four projects retain their entered details and group context. The main project must remain through F57.
 
 ### F22 — Projects: Maintain direct project assignments
 - **Catégorie**: Critical feature · **statut de développement dans le plan**: In progress
@@ -131,8 +131,8 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
 - **Prérequis**: Account: Manager (Responsable) only. Use Check site access from F27. Keep Prepare contractor briefing unfinished for the message links in F50-F52.
 - **Étapes**:
   1. Complete Check site access and check the task count and project progress.
-  2. Refresh, find it with the completed-task filter and open it. Check its assignment, details and history. Keep Prepare contractor briefing unfinished for F50-F52.
-- **Résultat attendu**: The completed task remains readable with the same identity, assignment and history. Project progress updates once. The other working task remains open.
+  2. Refresh, find it with the completed-task filter and check that no message says that no task matches. Open it and check its assignment, details and history. Keep Prepare contractor briefing unfinished for F50-F52.
+- **Résultat attendu**: The completed-task filter lists the task without a contradictory empty message. The completed task remains readable with the same identity, assignment and history. Project progress updates once. The other working task remains open.
 
 ### F35 — Projects: Delete an obsolete task
 - **Catégorie**: Secondary function · **statut de développement dans le plan**: Done
@@ -149,8 +149,8 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
 - **Prérequis**: Account: Manager (Responsable) only. Use Completed works and its Review scope task from F21 and F27.
 - **Étapes**:
   1. Finish its Review scope task, then close Completed works.
-  2. Refresh and check the saved status, retained content and history, and the actions still permitted. Keep this project.
-- **Résultat attendu**: The closed project remains readable with its content and history. Other projects are unaffected.
+  2. Refresh and check the saved status, retained content and history, and the actions still permitted. Check that no comment field is offered and that the history shows the closure with its date and author. Keep this project.
+- **Résultat attendu**: The closed project remains readable with its content and history, which includes its closure. It no longer offers a comment field. Other projects are unaffected.
 
 ### F37 — Projects: Delete a separate project
 - **Catégorie**: Critical feature · **statut de développement dans le plan**: In progress

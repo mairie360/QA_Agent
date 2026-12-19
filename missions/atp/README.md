@@ -10,9 +10,23 @@ Ce plan est écrit pour la **production** et ses comptes ATP: l'agent ne va jama
 | `03-projets.md` | F21-F37 | Projets et tâches |
 | `04-calendrier.md` | F38-F45 | Calendrier |
 | `05-messagerie.md` | F46-F52 | Messagerie |
-| `06-elearning.md` | F53-F55 | E-learning |
+| `06-elearning.md` | F53-F57 | E-learning (F56-F57: ajouts du QA) |
 
 (F24 n'existe pas dans le plan.)
+
+## Écarts avec le plan
+
+Le comportement attendu ci-dessous a été décidé par l'équipe après la recette du 19/12/2026 et **prime sur le fichier `.xlsx`**. Tant que le ticket n'est pas déployé sur l'environnement testé, la feature échoue: c'est un échec normal, cite le ticket dans le Feedback.
+
+| Feature | Attendu | Ticket |
+|---|---|---|
+| F2, F6 | Le rôle se choisit à la création du compte, en une seule étape, sans faux message de conflit (Guest compris) | MAIR-1497 |
+| F19 | « Voir les tâches » ouvre une liste des tâches en attente de tous les projets | MAIR-1495 |
+| F34, F36 | Le filtre « Terminé » n'affiche pas « aucune tâche » à côté de la tâche trouvée ; un projet clôturé ne propose plus de commenter et son historique montre la clôture | MAIR-1501 |
+| F44 | Le détail d'une occurrence affiche sa propre date | MAIR-1498 |
+| F52 | Les références « # » à une tâche et à un événement sont cliquables, comme celle à un projet | MAIR-1499 |
+| F54, F55 | Un contenu sans fichier peut être marqué terminé | MAIR-1496 |
+| F56, F57 | Créer une formation avec une vraie vidéo et un vrai PDF, la suivre jusqu'au bout (absent du plan). Les durées de chapitre et de formation ne se saisissent plus, elles sont calculées | MAIR-1500 |
 
 ## Lancer
 
@@ -53,11 +67,11 @@ Un compte dont le mot de passe a changé se récupère par « Mot de passe oubli
 
 - **Ordre**: suivre les features dans l'ordre du tableau. Administrator crée le Manager en F2; Manager fait sa première connexion (F3), la visite en cinq étapes (F4) et la récupération du mot de passe (F5). Finir l'administration, puis Dashboard, Projets, Calendrier, Messagerie, E-learning.
 - **Un compte par feature**: chaque feature se joue une fois, avec les seuls comptes qu'elle nomme. Ne pas la répéter avec chaque rôle. Garder le même compte sur toutes les étapes Dashboard ou E-learning.
-- **Garder les données de travail** jusqu'à F55: projets principaux, tâches de travail, conversations, événements, cours de démonstration. Ne supprimer que les éléments nommés « Obsolete … », Support colleague, Service coordinator (non attribué) et Municipal coordination.
-- **Projets**: F21 crée quatre projets; garder le principal (Community hall refurbishment) jusqu'à F55; F36 ne clôt que Completed works, F37 ne supprime qu'Obsolete works. Tâches: F27 crée trois tâches du projet principal et deux Review scope; F34 termine Check site access; garder Prepare contractor briefing non terminée pour F50-F52; ne supprimer qu'Obsolete briefing.
+- **Garder les données de travail** jusqu'à F57: projets principaux, tâches de travail, conversations, événements, cours de démonstration. Ne supprimer que les éléments nommés « Obsolete … », Support colleague, Service coordinator (non attribué) et Municipal coordination.
+- **Projets**: F21 crée quatre projets; garder le principal (Community hall refurbishment) jusqu'à F57; F36 ne clôt que Completed works, F37 ne supprime qu'Obsolete works. Tâches: F27 crée trois tâches du projet principal et deux Review scope; F34 termine Check site access; garder Prepare contractor briefing non terminée pour F50-F52; ne supprimer qu'Obsolete briefing.
 - **Calendrier**: F38 crée quatre événements de type Réunion avec des invités nommés; F45 ne supprime qu'Obsolete meeting. Après F45, terminer les vérifications Dashboard reportées (F18-F20), puis continuer à F46.
 - **Dashboard**: n'importe quel compte qui a déjà du travail. S'il n'y en a aucun, laisser F18-F20 en attente et les jouer après F45.
-- **E-learning**: le cours « [QA] Découvrir Mairie360 — cours de démonstration » créé par le seed (apprenants inscrits: `atp-employe`, `atp-responsable`, `atp-maire`); un même apprenant non Admin, pour qui le cours est encore « Non commencé », le commence, le reprend, le termine et le note. Ne créer ni gérer aucun cours.
+- **E-learning**: le cours « [QA] Découvrir Mairie360 — cours de démonstration » créé par le seed (apprenants inscrits: `atp-employe`, `atp-responsable`, `atp-maire`); un même apprenant non Admin, pour qui le cours est encore « Non commencé », le commence, le reprend, le termine et le note. F56 crée une seule formation, marquée, avec les fichiers de `missions/fichiers/`; F57 la fait suivre par Employee. Ne modifier ni supprimer aucun autre cours.
 - **Messagerie**: garder la conversation directe de F46; en F48, créer Community hall coordination (avec le marqueur) avec Employee et Mayor; Reception colleague ne vérifie que le lien de projet restreint en F52.
 - **Action impossible**: si un contrôle ou un prérequis manque, le noter dans « Feedback » et continuer là où les données sont prêtes. Attendre la fin des chargements, fermer une notification qui cache un bouton. Ne jamais marquer « passé » une action bloquée.
 
@@ -74,4 +88,4 @@ Chaque feature « échoué » est aussi un bug au format « Signaler un bug » d
 
 ## Mettre à jour depuis le fichier
 
-Les missions sont une copie du fichier (version « corrigé »). Quand le plan change, regénérer les blocs de features depuis l'onglet « Test Plan » (mêmes champs: Feature ID, Feature Name, Category, Objective, Prerequisites, Steps, Expected results, Development status) sans y recopier l'onglet « Info & Access » et ses mots de passe.
+Les missions sont une copie du fichier (version « corrigé »). Quand le plan change, regénérer les blocs de features depuis l'onglet « Test Plan » en reportant les « Écarts avec le plan » et en gardant F56-F57 (mêmes champs: Feature ID, Feature Name, Category, Objective, Prerequisites, Steps, Expected results, Development status) sans y recopier l'onglet « Info & Access » et ses mots de passe.

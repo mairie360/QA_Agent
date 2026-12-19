@@ -30,10 +30,10 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
 - **Objectif**: Prepare your personal account for the linked work.
 - **Prérequis**: Account: Administrator (Admin) only, in the main browser. Use an unused work email with access to its mailbox. Keep Administrator signed in until F17.
 - **Étapes**:
-  1. Open Administration > Users > New user. Enter your details and an initial password, then save. The account starts as Guest.
-  2. Reopen the user, edit its role, select Responsable (Manager) and save. Check the saved role.
+  1. Open Administration > Users > New user. Enter your details and an initial password, select the Responsable (Manager) role directly in this form, then save. Check the confirmation: the window closes and no conflict message appears.
+  2. Open New user again and check that the form is empty, then close it. Refresh, reopen the new user and check its saved role without editing it.
   3. Keep the credentials privately. Continue to F3 in the other browser.
-- **Résultat attendu**: Your account appears once with the saved details and the Responsable role. It is ready for first sign-in in F3.
+- **Résultat attendu**: The account is created with its role in a single step: it appears once with the saved details and the Responsable role, with a confirmation and no false conflict message. It is ready for first sign-in in F3.
 
 ### F3 — Login: Complete your first sign-in
 - **Catégorie**: Critical feature · **statut de développement dans le plan**: Done
@@ -70,10 +70,10 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
 - **Objectif**: Prepare an account for the later access comparisons.
 - **Prérequis**: Account: Administrator (Admin) only. Have another unused controlled email ready. Employee (Employé) and Mayor (Maire) accounts are supplied in Info & Access.
 - **Étapes**:
-  1. Create Reception colleague with the other controlled email and an initial password. Save the Guest account.
+  1. Create Reception colleague with the other controlled email and an initial password, selecting the Guest role in the creation form. Check the confirmation: the window closes and no conflict message appears.
   2. Reopen the user, change its role to Employé (Employee), save and check the result.
   3. Keep its credentials privately. Retain this account for the later group and access checks.
-- **Résultat attendu**: Reception colleague has the Employé role and remains available for Administrative services and the later outside-group access checks.
+- **Résultat attendu**: The Guest account is created once without a false conflict message. After the edit, Reception colleague has the Employé role and remains available for Administrative services and the later outside-group access checks.
 
 ### F7 — Administration: Find and filter users
 - **Catégorie**: Critical feature · **statut de développement dans le plan**: In progress
@@ -145,7 +145,7 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
 - **Étapes**:
   1. Create or open Technical services and Administrative services in Administration > Groups.
   2. Add Manager and Employee to Technical services, and Reception colleague to Administrative services only. Refresh and check the memberships.
-- **Résultat attendu**: Manager and Employee share Technical services. Reception colleague stays outside it. Keep both groups through F55.
+- **Résultat attendu**: Manager and Employee share Technical services. Reception colleague stays outside it. Keep both groups through F57.
 
 ### F15 — Administration: Create and edit a separate group
 - **Catégorie**: Critical feature · **statut de développement dans le plan**: Done

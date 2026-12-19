@@ -63,7 +63,7 @@ Lancer une session — avec Claude Code, depuis la racine du dépôt :
 
 > Teste sur dev : les responsables peuvent maintenant ajouter un membre à un groupe depuis la fiche de l'agent. Un agent simple ne doit pas voir ce bouton.
 
-> Joue l'ATP sur dev, module Projets.  *(le plan de recette ATP, F1-F55, voir [`missions/atp/README.md`](missions/atp/README.md); sans module: toute la recette)*
+> Joue l'ATP sur dev, module Projets.  *(le plan de recette ATP, F1-F57, voir [`missions/atp/README.md`](missions/atp/README.md); sans module: toute la recette)*
 
 Autres outils (Claude Desktop, Codex CLI, SDK Agents d'OpenAI ; limite de ChatGPT web) : [`docs/integration.md`](docs/integration.md).
 
@@ -72,7 +72,7 @@ Autres outils (Claude Desktop, Codex CLI, SDK Agents d'OpenAI ; limite de ChatGP
 ```
 AGENTS.md          consignes de l'agent — source unique (CLAUDE.md l'importe)
 personas/          qui joue : profil, aisance numérique, attentes ; _comportements.md (pressé, hésitant…)
-missions/          objectifs métier + données à créer/modifier/supprimer ; _modele.md pour en écrire ; atp/ = le plan de recette ATP (F1-F55)
+missions/          objectifs métier + données à créer/modifier/supprimer ; _modele.md pour en écrire ; atp/ = le plan de recette ATP (F1-F57)
 rubric.md          grille d'évaluation de l'utilisabilité (notes de 1 à 5 avec preuves)
 templates/         forme des rapports (mission, fonctionnalité)
 seed/              jeu de données : 18 comptes (dont 4 pour le plan ATP), 5 groupes, 1 rôle — idempotent, additif, versionné (CHANGELOG.md)

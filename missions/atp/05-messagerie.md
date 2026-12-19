@@ -73,12 +73,12 @@ Ne supprime que les objets que les features nomment (« Obsolete … », Support
 ### F52 — Messaging: Link a project or task with #
 - **Catégorie**: Critical feature · **statut de développement dans le plan**: In progress
 - **Objectif**: Open the retained work directly from a message.
-- **Prérequis**: Manager (Responsable) sends, Employee (Employé) follows both links. Reception colleague checks only the restricted project link. Keep Community hall refurbishment and the unfinished Prepare contractor briefing task from F21 and F27.
+- **Prérequis**: Manager (Responsable) sends, Employee (Employé) follows every link. Reception colleague checks only the restricted project link. Keep Community hall refurbishment and the unfinished Prepare contractor briefing task from F21 and F27.
 - **Étapes**:
-  1. As Manager, type # or select Lier un élément. Choose the full suffixed Community hall refurbishment name and send. Repeat for Prepare contractor briefing, checking its parent project in the suggestions.
-  2. As Employee, open both # links. Check that the exact project and task details open.
+  1. As Manager, type # or select Lier un élément. Choose the full suffixed Community hall refurbishment name and send. Repeat for Prepare contractor briefing, checking its parent project in the suggestions. Repeat for an event kept from F38 that Employee can see.
+  2. As Employee, click each # reference. Check that the exact project opens, that the task details open in its own project, and that the event opens on its own day.
   3. As Reception colleague, open only the restricted project link and check that access is refused. Restore Employee and keep all working data.
-- **Résultat attendu**: # inserts clickable references to the selected project and task without granting an unauthorized account access.
+- **Résultat attendu**: # inserts clickable references to the selected project, task and event. Each one opens the exact item, without granting an unauthorized account access.
 
 ## Ce qui fait réussir la mission
 Chaque feature a un statut dans le tableau « Résultats ATP » du rapport, avec une preuve; chaque échec est un bug au format « Signaler un bug ».

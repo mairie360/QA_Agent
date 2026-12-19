@@ -18,8 +18,8 @@ check('six missions, une par module', missions.join(',') === '01-administration.
 
 const blocks = missions.flatMap((f) => [...readFileSync(path.join(DIR, f), 'utf8').matchAll(/^### (F\d+) — [^\n]+\n([\s\S]*?)(?=^### |^## |(?![\s\S]))/gm)].map(([, id, body]) => ({ f, id, body })));
 const ids = blocks.map((b) => b.id);
-const expected = Array.from({ length: 55 }, (_, i) => `F${i + 1}`).filter((id) => id !== 'F24'); // F24 n'existe pas dans le plan
-check('F1-F55 (sans F24), une fois chacune, dans l’ordre', JSON.stringify(ids) === JSON.stringify(expected), `${ids.length} features`);
+const expected = Array.from({ length: 57 }, (_, i) => `F${i + 1}`).filter((id) => id !== 'F24'); // F24 n'existe pas dans le plan ; F56-F57 sont des ajouts du QA
+check('F1-F57 (sans F24), une fois chacune, dans l’ordre', JSON.stringify(ids) === JSON.stringify(expected), `${ids.length} features`);
 const incomplete = blocks.filter((b) => !['**Objectif**', '**Prérequis**', '**Étapes**', '**Résultat attendu**'].every((k) => b.body.includes(k)) || !/^\s+1\. /m.test(b.body));
 check('chaque feature a objectif, prérequis, étapes numérotées, résultat attendu', incomplete.length === 0, incomplete.map((b) => b.id).join(', '));
 
@@ -37,6 +37,11 @@ const courseTitles = (YAML.parse(readFileSync(path.join(ROOT, 'seed', 'data', 'c
 const elearning = readFileSync(path.join(DIR, '06-elearning.md'), 'utf8');
 const atpReadme = readFileSync(path.join(DIR, 'README.md'), 'utf8');
 check('cours de démonstration du seed nommé dans 06-elearning.md et le README', courseTitles.length > 0 && courseTitles.some((t) => elearning.includes(t) && atpReadme.includes(t)), courseTitles.join(', '));
+
+// F56 uploads real files: the ones the mission names exist and are what they claim to be.
+const fixture = (name) => { try { return readFileSync(path.join(ROOT, 'missions', 'fichiers', name)); } catch { return Buffer.alloc(0); } };
+check('fichiers de F56 nommés par la mission et présents (MP4, PDF)', ['visite-mairie360.mp4', 'support-mairie360.pdf'].every((n) => elearning.includes(`missions/fichiers/${n}`))
+  && fixture('visite-mairie360.mp4').subarray(4, 8).toString() === 'ftyp' && fixture('support-mairie360.pdf').subarray(0, 5).toString() === '%PDF-');
 
 console.log(failed ? `\n${failed} échec(s)` : '\nTout est OK');
 process.exit(failed ? 1 : 0);
