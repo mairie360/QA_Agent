@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Le seed contre un faux Mairie360_BFF d'administration en mémoire, joint comme par le relais du front unique
- * (`/admin/...`, cookie `accessToken`): création, idempotence, évolution (ajout), aucune suppression.
+ * (`/admin/...`, session cookie of the login page): création, idempotence, évolution (ajout), aucune suppression.
  * `node tests/seed.test.mjs` — aucun réseau, aucun staging.
  */
 import http from 'node:http';
@@ -35,6 +35,19 @@ const courseProblem = (b) => {
   return null;
 };
 let calls = [];
+// What Login answers over https: the former shared cookies cleared (empty value), then its own host-only session.
+const HOST_SESSION = {
+  setCookie: [
+    'accessToken=; Path=/; Max-Age=0; Domain=.example.com; Secure; HttpOnly; SameSite=strict',
+    'refreshToken=; Path=/api; Max-Age=0; Domain=.example.com; Secure; HttpOnly; SameSite=strict',
+    '__Host-accessToken=tok; Path=/; Max-Age=3599; Secure; HttpOnly; SameSite=strict',
+    '__Secure-refreshToken=ref; Path=/api; Max-Age=2592000; Secure; HttpOnly; SameSite=strict',
+  ],
+  cookie: '__Host-accessToken=tok',
+};
+const PLAIN_SESSION = { setCookie: ['accessToken=tok; HttpOnly'], cookie: 'accessToken=tok' };
+const CLEARED_SESSION = { setCookie: HOST_SESSION.setCookie.slice(0, 2), cookie: null };
+let session = HOST_SESSION;
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -45,9 +58,9 @@ const server = http.createServer(async (req, res) => {
   calls.push(`${req.method} ${url.pathname}`);
   const p = url.pathname;
   let m;
-  if (p === '/api/auth/login') { res.writeHead(200, { 'set-cookie': 'accessToken=tok; HttpOnly', 'content-type': 'application/json' }); return res.end('{}'); }
+  if (p === '/api/auth/login') { res.writeHead(200, { 'set-cookie': session.setCookie, 'content-type': 'application/json' }); return res.end('{}'); }
   // Le relais du front unique ignore Authorization: seule la session du cookie compte.
-  if (req.headers.cookie !== 'accessToken=tok') return send(401, {});
+  if (req.headers.cookie !== session.cookie) return send(401, {});
   if (p === '/admin/roles' && req.method === 'GET') return send(200, { roles: db.roles });
   if (p === '/admin/roles' && req.method === 'POST') { db.roles.push({ id: ++db.nextId, name: json.name }); return send(201, {}); }
   if (p === '/admin/users' && req.method === 'GET') {
@@ -122,6 +135,15 @@ let failed = 0;
 const check = (label, ok, detail = '') => { console.log(`  ${ok ? 'OK    ' : 'ECHEC '} ${label}${detail ? ` — ${detail}` : ''}`); if (!ok) failed += 1; };
 
 let r = await seed('plan');
+check('cookie de session __Host-accessToken utilisé, cookie effacé ignoré', r.code === 0 && !/401/.test(r.out), r.out.split('\n').find((l) => /Error/.test(l)));
+session = PLAIN_SESSION;
+r = await seed('plan');
+check('cookie accessToken sans préfixe toujours accepté', r.code === 0, r.out.split('\n').find((l) => /Error/.test(l)));
+session = CLEARED_SESSION;
+r = await seed('plan');
+check('connexion sans session: arrêt avant tout appel au BFF', r.code !== 0 && /Connexion admin refusée/.test(r.out) && !calls.some((c) => c.includes('/admin/')));
+session = HOST_SESSION;
+r = await seed('plan');
 check('plan: aucune écriture', r.code === 0 && r.writes === 0 && db.users.length === 0, r.out.split('\n').find((l) => l.startsWith('users')));
 r = await seed('apply');
 check('apply crée comptes, groupes, rôle', r.code === 0 && db.users.length === 18 && db.groups.length === 5 && db.roles.length === 6, `${db.users.length} comptes, ${db.groups.length} groupes`);
