@@ -2,15 +2,33 @@
 
 **Persona**: `personas/testeur-recette.md`
 **Objectif métier**: « Je déroule le plan de recette ATP du module E-learning, feature par feature, et je dis pour chacune si elle passe. »
-**Comptes**: Un apprenant qui n'est pas Admin (Employee, Manager ou Mayor), le même pour F53-F55. Correspondances: `missions/atp/README.md`.
+**Comptes**: Un apprenant qui n'est pas Admin (Employee, Manager ou Mayor), le même pour F53-F55: un des comptes `atp-apprenant-1` à `atp-apprenant-5` (rôle User, donc Employee), voir « Choisir l'apprenant ». Correspondances: `missions/atp/README.md`.
 
 ## Contexte
 Partie du plan de recette ATP (`missions/atp/README.md`: règles communes, correspondance prod → dev, comptes, tableau de résultats).
 Les features ci-dessous sont celles du fichier, dans son ordre et dans sa langue (anglais), libellés de l'interface compris.
 
-**Cours de démonstration**: « [QA] Découvrir Mairie360 — cours de démonstration », créé par le seed (version 4) avec les apprenants `atp-employe`, `atp-responsable` et `atp-maire`. C'est le seul cours à utiliser pour F53-F55.
-Choisis parmi ces trois comptes un apprenant pour qui ce cours est encore « Non commencé » (un apprenant qui l'a déjà terminé lors d'une recette précédente le garde terminé: il ne peut plus servir pour F53-F54). Note dans le journal lequel tu prends et son état de départ.
-S'il manque au catalogue de ces comptes, ou si aucun des trois ne l'a « Non commencé »: F53-F55 sont « bloqué » (le seed n'est pas appliqué, ou il faut un nouvel apprenant), ne crée pas de cours.
+**Cours de démonstration**: « [QA] Découvrir Mairie360 — cours de démonstration », créé par le seed. Apprenants inscrits: `atp-apprenant-1` à `atp-apprenant-5` (depuis la version 5 du seed), réservés à F53-F55, et `atp-employe`, `atp-responsable`, `atp-maire`. C'est le seul cours à utiliser pour F53-F55.
+
+### Choisir l'apprenant
+Chaque recette **consomme un apprenant**: celui qui a commencé ou terminé le cours le garde commencé ou terminé et ne peut plus servir pour F53-F55.
+1. Connecte-toi avec `atp-admin`, ouvre E-learning, puis « Agents inscrits » sur le cours de démonstration: chaque apprenant y a son statut. **Lecture seule**: n'inscris, ne désinscris et ne modifie rien. (Le compte `atp-apprenant-1` s'y appelle « Apprenant 1 ATP », et ainsi de suite.)
+2. Prends le plus petit numéro `atp-apprenant-N` encore « Non commencée » (0 %). `atp-employe`, `atp-responsable` ou `atp-maire` conviennent aussi si l'un d'eux ne l'a pas commencé.
+3. Déconnecte-toi, connecte cet apprenant (`seed_account`) et vérifie que son catalogue affiche le cours « Non commencé ». Note dans le journal la clé choisie et son état de départ, et garde ce compte pour F53-F55.
+
+Si la liste ne s'ouvre pas avec `atp-admin`, connecte les apprenants l'un après l'autre, dans l'ordre, et arrête-toi au premier dont le catalogue affiche « Non commencé ».
+
+### Première connexion de l'apprenant
+- Le mot de passe donné par `seed_account` ne sert qu'**une fois**: à la première connexion, Login impose d'en choisir un nouveau. Il faut 12 caractères au moins, ni mot de passe courant, ni celui du seed, ni prénom, nom ou adresse du compte. Garde-le pour la session, sans l'écrire dans le journal ni le rapport.
+- Ensuite Login peut proposer une passkey (« Plus tard » suffit), ou exiger un second facteur si l'instance l'impose. Le tableau de bord ouvre la visite de bienvenue en cinq étapes, à passer ou à terminer.
+- L'e-mail d'invitation reçu à la création du compte n'est pas nécessaire: n'utilise pas son lien.
+- Si le mot de passe du seed est refusé, une session précédente l'a déjà changé, même si le cours est « Non commencé »: passe par « Mot de passe oublié ? » et `mail_wait`, ou prends l'apprenant suivant.
+
+### Quand ça bloque
+- Le cours manque au catalogue de l'apprenant, ou aucun `atp-apprenant-N` n'est inscrit: le seed (version 5) n'est pas appliqué. F53-F55 sont « bloqué ».
+- Plus aucun apprenant inscrit n'est « Non commencé »: F53-F55 sont « bloqué », et le Feedback demande de nouveaux apprenants. Un développeur les ajoute au seed (`atp-apprenant-6`…, voir « Faire évoluer » de `README.md`).
+
+Dans les deux cas, ne crée ni cours ni compte, et ne désinscris personne pour remettre un apprenant à zéro.
 
 ## Données à produire
 Celles des features ci-dessous: chaque nom porte le marqueur de session à la place du suffixe d'équipe (`Community hall refurbishment [QA-xxxx]`).

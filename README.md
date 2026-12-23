@@ -75,7 +75,7 @@ personas/          qui joue : profil, aisance numérique, attentes ; _comporteme
 missions/          objectifs métier + données à créer/modifier/supprimer ; _modele.md pour en écrire ; atp/ = le plan de recette ATP (F1-F55)
 rubric.md          grille d'évaluation de l'utilisabilité (notes de 1 à 5 avec preuves)
 templates/         forme des rapports (mission, fonctionnalité)
-seed/              jeu de données : 18 comptes (dont 4 pour le plan ATP), 5 groupes, 1 rôle — idempotent, additif, versionné (CHANGELOG.md)
+seed/              jeu de données : 23 comptes (dont 9 pour le plan ATP), 5 groupes, 1 rôle — idempotent, additif, versionné (CHANGELOG.md)
 mcp/server.mjs     outils de l'agent hors navigateur : journal, observation en lecture seule, instantanés, rapport
 harness/           code partagé : profils d'environnement, base, Redis, e-mails, état de session
 local/             la plateforme complète en docker compose (images de dev), HTTPS, Mailpit
@@ -96,6 +96,7 @@ Le rapport est **refusé par l'outil s'il manque une section** ou un de ces cham
 
 - **Une mission ou une persona :** copier `missions/_modele.md` ou un fichier de `personas/`. Une mission décrit un objectif métier et une **table de données**, pas des étapes.
 - **Le seed :** ajouter dans `seed/data/*.yaml` (ne jamais renommer une clé), incrémenter `seed/data/manifest.yaml`, noter dans `seed/CHANGELOG.md`. Il couvre aujourd'hui comptes, rôles, groupes et un cours d'e-learning de démonstration (avec ses apprenants) ; calendrier, projets et messages demandent un pilote dans `seed/drivers/`.
+- **Un apprenant pour la recette e-learning (F53-F55) :** chaque recette consomme un des comptes `atp-apprenant-1` à `atp-apprenant-5`. Pour en choisir un encore « Non commencé », regarder « Agents inscrits » du cours de démonstration avec `atp-admin`, sans rien y modifier (détail dans [`missions/atp/06-elearning.md`](missions/atp/06-elearning.md)). Quand ils sont tous consommés : ajouter les clés suivantes (`atp-apprenant-6`…) dans `seed/data/users.yaml` **et** dans `learners` de `seed/data/courses.yaml`, incrémenter `manifest.yaml`, noter dans `seed/CHANGELOG.md`, adapter les comptes attendus dans les tests, puis `seed:plan` et `seed:apply`. Ne pas réutiliser, renommer ni désinscrire un apprenant consommé.
 - **Un environnement :** un profil dans `harness/config.mjs`.
 
 ## Garde-fous et limites

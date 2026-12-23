@@ -3,6 +3,7 @@
 # Un cours existant n'est jamais modifié ni supprimé: le seed le crée s'il manque et inscrit les `learners` qui
 # manquent (clés de users.yaml). Un non-administrateur ne voit au catalogue que les cours où il est inscrit.
 # Contenus: `link` (URL https), `quiz` ou `other` seulement (le BFF refuse un nouveau fichier: pas de téléversement).
+# Toujours mettre `description` entre guillemets: dans `{ … }`, un texte sans guillemets est coupé à sa première virgule.
 # Le cours de démonstration n'a que des contenus `other`: un lien ferait sortir l'agent des domaines de l'environnement.
 items:
   - title: "[QA] Découvrir Mairie360 — cours de démonstration"
@@ -10,14 +11,14 @@ items:
     category: Prise en main
     level: beginner
     instructor: Équipe Mairie360
-    learners: [atp-employe, atp-responsable, atp-maire]
+    learners: [atp-employe, atp-responsable, atp-maire, atp-apprenant-1, atp-apprenant-2, atp-apprenant-3, atp-apprenant-4, atp-apprenant-5]
     chapters:
       - title: Premiers pas
         description: Se repérer dans la plateforme.
         contents:
-          - { title: Le tableau de bord, type: other, duration: 2 min, description: Le tableau de bord rassemble vos projets, vos tâches et vos prochains événements. }
-          - { title: Les démarches en ligne, type: other, duration: 3 min, description: Les demandes des administrés arrivent par l'accueil et sont suivies dans les projets du service. }
+          - { title: Le tableau de bord, type: other, duration: 2 min, description: "Le tableau de bord rassemble vos projets, vos tâches et vos prochains événements." }
+          - { title: Les démarches en ligne, type: other, duration: 3 min, description: "Les demandes des administrés arrivent par l'accueil et sont suivies dans les projets du service." }
       - title: Pour aller plus loin
         description: Les modules du quotidien.
         contents:
-          - { title: Messagerie et calendrier, type: other, duration: 2 min, description: La messagerie et le calendrier servent à coordonner les services de la mairie. }
+          - { title: Messagerie et calendrier, type: other, duration: 2 min, description: "La messagerie et le calendrier servent à coordonner les services de la mairie." }
