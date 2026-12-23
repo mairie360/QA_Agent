@@ -25,10 +25,11 @@ Si la liste ne s'ouvre pas avec `atp-admin`, connecte les apprenants l'un après
 - Si le mot de passe du seed est refusé, une session précédente l'a déjà changé, même si le cours est « Non commencé »: passe par « Mot de passe oublié ? » et `mail_wait`, ou prends l'apprenant suivant.
 
 ### Quand ça bloque
-- Le cours manque au catalogue de l'apprenant, ou aucun `atp-apprenant-N` n'est inscrit: le seed (version 5) n'est pas appliqué. F53-F55 sont « bloqué ».
-- Plus aucun apprenant inscrit n'est « Non commencé »: F53-F55 sont « bloqué », et le Feedback demande de nouveaux apprenants. Un développeur les ajoute au seed (`atp-apprenant-6`…, voir « Faire évoluer » de `README.md`).
+- L'apprenant figure dans « Agents inscrits », mais le cours manque à son catalogue: c'est un **bug d'accès au cours**, pas un seed manquant. F53 est « échoué », signale-le.
+- Le cours n'existe pas, même pour `atp-admin`: le seed n'est pas appliqué. F53-F55 sont « bloqué ».
+- Aucun inscrit n'est « Non commencé », ni `atp-apprenant-N` ni les trois autres comptes: F53-F55 sont « bloqué ». Si aucun `atp-apprenant-N` n'est inscrit, le Feedback demande d'appliquer le seed (version 5); sinon il demande de nouveaux apprenants. Un développeur les ajoute au seed (`atp-apprenant-6`…, voir « Faire évoluer » de `README.md`).
 
-Dans les deux cas, ne crée ni cours ni compte, et ne désinscris personne pour remettre un apprenant à zéro.
+Dans tous les cas, ne crée ni cours ni compte, et ne désinscris personne pour remettre un apprenant à zéro.
 
 ## Données à produire
 Celles des features ci-dessous: chaque nom porte le marqueur de session à la place du suffixe d'équipe (`Community hall refurbishment [QA-xxxx]`).
