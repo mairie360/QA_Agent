@@ -35,7 +35,7 @@ node tests/seed.test.mjs                   # idem
 ## 4. Le seed
 
 - [ ] `npm run seed:plan` (ajouter `-- --env dev` pour dev). S'il échoue sur `/admin/...`, voir le dépannage de `docs/setup-staging.md`.
-- [ ] Relire: 18 comptes (dont 4 pour le plan ATP), 5 groupes, 1 rôle seraient créés.
+- [ ] Relire: 23 comptes (dont 9 pour le plan ATP), 5 groupes, 1 rôle seraient créés.
 - [ ] `npm run seed:apply`, puis **ouvrir l'écran d'administration** et vérifier que comptes et groupes existent.
 - [ ] Relancer `npm run seed:apply`: il ne doit **rien** créer de plus.
 - [ ] Vérifier que l'alias avec `+` est accepté à la création du compte, et que le téléphone du compte `urbanisme-1` est bien enregistré.

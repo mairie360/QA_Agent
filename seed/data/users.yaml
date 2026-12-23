@@ -21,3 +21,10 @@ items:
   - { key: atp-responsable,  first_name: Responsable, last_name: ATP,    role: Responsable }
   - { key: atp-maire,        first_name: Maire,    last_name: ATP,       role: Maire }
   - { key: atp-admin,        first_name: Admin,    last_name: ATP,       role: Admin }
+  # Apprenants dédiés aux features ATP F53-F55: chaque recette en consomme un (voir missions/atp/06-elearning.md).
+  # Tous consommés: ajouter les clés suivantes (atp-apprenant-6…), ici et dans `learners` de courses.yaml.
+  - { key: atp-apprenant-1,  first_name: Apprenant 1, last_name: ATP,    role: User }
+  - { key: atp-apprenant-2,  first_name: Apprenant 2, last_name: ATP,    role: User }
+  - { key: atp-apprenant-3,  first_name: Apprenant 3, last_name: ATP,    role: User }
+  - { key: atp-apprenant-4,  first_name: Apprenant 4, last_name: ATP,    role: User }
+  - { key: atp-apprenant-5,  first_name: Apprenant 5, last_name: ATP,    role: User }

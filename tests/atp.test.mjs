@@ -28,7 +28,8 @@ const all = readdirSync(DIR).map((f) => readFileSync(path.join(DIR, f), 'utf8'))
 check('aucun mot de passe du plan', !/password_(employe|responsable|admin|maire)/i.test(all));
 
 // Les comptes que le README fait correspondre existent dans le seed.
-const keys = new Set(YAML.parse(readFileSync(path.join(ROOT, 'seed', 'data', 'users.yaml'), 'utf8')).items.map((u) => u.key));
+const seedUsers = YAML.parse(readFileSync(path.join(ROOT, 'seed', 'data', 'users.yaml'), 'utf8')).items;
+const keys = new Set(seedUsers.map((u) => u.key));
 const named = [...new Set([...readFileSync(path.join(DIR, 'README.md'), 'utf8').matchAll(/clé `(atp-[a-z]+)`/g)].map((m) => m[1]))];
 check('comptes atp-* du README présents dans le seed', named.length === 4 && named.every((k) => keys.has(k)), named.join(', '));
 
@@ -37,6 +38,13 @@ const courseTitles = (YAML.parse(readFileSync(path.join(ROOT, 'seed', 'data', 'c
 const elearning = readFileSync(path.join(DIR, '06-elearning.md'), 'utf8');
 const atpReadme = readFileSync(path.join(DIR, 'README.md'), 'utf8');
 check('cours de démonstration du seed nommé dans 06-elearning.md et le README', courseTitles.length > 0 && courseTitles.some((t) => elearning.includes(t) && atpReadme.includes(t)), courseTitles.join(', '));
+
+// MAIR-1514: each run uses up one learner of F53-F55. The seed holds several dedicated ones, enrolled, and the mission names them all.
+const courseLearners = YAML.parse(readFileSync(path.join(ROOT, 'seed', 'data', 'courses.yaml'), 'utf8')).items.find((c) => elearning.includes(c.title))?.learners ?? [];
+const dedicated = seedUsers.filter((u) => /^atp-apprenant-\d+$/.test(u.key));
+check('MAIR-1514: au moins cinq apprenants dédiés, rôle User, inscrits au cours', dedicated.length >= 5 && dedicated.every((u) => u.role === 'User' && courseLearners.includes(u.key)), `${dedicated.length} apprenants`);
+const range = `\`${dedicated[0]?.key}\` à \`${dedicated.at(-1)?.key}\``;
+check('MAIR-1514: 06-elearning.md et le README nomment ces apprenants', elearning.includes(range) && atpReadme.includes(range), range);
 
 console.log(failed ? `\n${failed} échec(s)` : '\nTout est OK');
 process.exit(failed ? 1 : 0);

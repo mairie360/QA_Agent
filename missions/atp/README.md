@@ -44,9 +44,10 @@ Ce plan est écrit pour la **production** et ses comptes ATP: l'agent ne va jama
 | Employee (Employé), `employe@…` | `seed_account` clé `atp-employe` |
 | Mayor (Maire), `maire@…` | `seed_account` clé `atp-maire` |
 | Manager (Responsable), `responsable@…` | le compte **Manager créé en F2** (adresse `run_alias`). Module joué seul sans F2: `seed_account` clé `atp-responsable` |
+| Learner (apprenant) de F53-F55 | `seed_account`, un des cinq comptes `atp-apprenant-1` à `atp-apprenant-5` encore « Non commencé » (rôle User): choix et première connexion dans `06-elearning.md` |
 | Reception colleague (F6), Support colleague (F8) | créés par l'agent, adresses `run_alias` |
 
-Les mots de passe du plan (ceux de la production) ne servent jamais ici et ne sont pas dans ce dépôt: les comptes `atp-*` ont le mot de passe du seed.
+Les mots de passe du plan (ceux de la production) ne servent jamais ici et ne sont pas dans ce dépôt: les comptes `atp-*` ont le mot de passe du seed jusqu'à leur première connexion, qui impose de le changer.
 Un compte dont le mot de passe a changé se récupère par « Mot de passe oublié ? » (voir `AGENTS.md`).
 
 ## Préparation (onglet « Info & Access » du plan)
@@ -57,9 +58,14 @@ Un compte dont le mot de passe a changé se récupère par « Mot de passe oubli
 - **Projets**: F21 crée quatre projets; garder le principal (Community hall refurbishment) jusqu'à F55; F36 ne clôt que Completed works, F37 ne supprime qu'Obsolete works. Tâches: F27 crée trois tâches du projet principal et deux Review scope; F34 termine Check site access; garder Prepare contractor briefing non terminée pour F50-F52; ne supprimer qu'Obsolete briefing.
 - **Calendrier**: F38 crée quatre événements de type Réunion avec des invités nommés; F45 ne supprime qu'Obsolete meeting. Après F45, terminer les vérifications Dashboard reportées (F18-F20), puis continuer à F46.
 - **Dashboard**: n'importe quel compte qui a déjà du travail. S'il n'y en a aucun, laisser F18-F20 en attente et les jouer après F45.
-- **E-learning**: le cours « [QA] Découvrir Mairie360 — cours de démonstration » créé par le seed (apprenants inscrits: `atp-employe`, `atp-responsable`, `atp-maire`); un même apprenant non Admin, pour qui le cours est encore « Non commencé », le commence, le reprend, le termine et le note. Ne créer ni gérer aucun cours.
+- **E-learning**: le cours « [QA] Découvrir Mairie360 — cours de démonstration » créé par le seed (apprenants réservés à ces features: `atp-apprenant-1` à `atp-apprenant-5`, un par recette, voir `06-elearning.md`); un même apprenant non Admin, pour qui le cours est encore « Non commencé », le commence, le reprend, le termine et le note. Ne créer ni gérer aucun cours.
 - **Messagerie**: garder la conversation directe de F46; en F48, créer Community hall coordination (avec le marqueur) avec Employee et Mayor; Reception colleague ne vérifie que le lien de projet restreint en F52.
 - **Action impossible**: si un contrôle ou un prérequis manque, le noter dans « Feedback » et continuer là où les données sont prêtes. Attendre la fin des chargements, fermer une notification qui cache un bouton. Ne jamais marquer « passé » une action bloquée.
+
+## Comportements voulus (ne pas les signaler comme des bugs)
+
+- **Une notification lue est supprimée** (décision de MAIR-1392). L'ouvrir, « Marquer comme lu » ou « Tout marquer comme lu » la retire de la cloche, sans historique des notifications lues. Une notification qui disparaît sans avoir été ouverte ni marquée comme lue reste un bug.
+- **Un Responsable voit les projets de son équipe**: ceux dont le propriétaire, ou une personne avec qui le projet est partagé (un membre du projet), appartient à l'un de ses groupes, même s'il n'en est pas membre lui-même (règle documentée dans `Mairie360_API`, `crates/project/src/database/project/mod.rs`). Avant de signaler un projet « visible à tort », compare les groupes des comptes concernés. Reste un bug: un Responsable qui voit un projet sans aucun de ces liens, ni lien direct (propriétaire, membre, groupe rattaché au projet).
 
 ## Rapport
 

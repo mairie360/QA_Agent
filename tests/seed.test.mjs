@@ -10,6 +10,7 @@ import { mkdtempSync, writeFileSync, cpSync, rmSync, readFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import YAML from 'yaml';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const db = {
@@ -146,16 +147,27 @@ session = HOST_SESSION;
 r = await seed('plan');
 check('plan: aucune écriture', r.code === 0 && r.writes === 0 && db.users.length === 0, r.out.split('\n').find((l) => l.startsWith('users')));
 r = await seed('apply');
-check('apply crée comptes, groupes, rôle', r.code === 0 && db.users.length === 18 && db.groups.length === 5 && db.roles.length === 6, `${db.users.length} comptes, ${db.groups.length} groupes`);
+check('apply crée comptes, groupes, rôle', r.code === 0 && db.users.length === 23 && db.groups.length === 5 && db.roles.length === 6, `${db.users.length} comptes, ${db.groups.length} groupes`);
 const rhRoles = db.users.find((u) => u.email.includes('seed-rh-1@') || u.email.includes('seed-rh-1'))?.roles.map((x) => x.name).sort().join(',');
 check('un seul rôle par compte, celui du seed', rhRoles === 'Référent numérique' && db.users.every((u) => u.roles.length === 1), rhRoles);
 check('alias de la boîte de test', db.users.every((u) => /^testeur\+seed-[a-z0-9-]+@example\.com$/.test(u.email)), db.users[0].email);
-const atpIds = ['atp-employe', 'atp-responsable', 'atp-maire'].map((k) => String(db.users.find((u) => u.email.includes(`seed-${k}@`))?.id));
+const FIRST_LEARNERS = ['atp-employe', 'atp-responsable', 'atp-maire'];
+const DEDICATED_LEARNERS = [1, 2, 3, 4, 5].map((n) => `atp-apprenant-${n}`);
+const idsOf = (keys) => keys.map((k) => String(db.users.find((u) => u.email.includes(`seed-${k}@`))?.id));
+const atpIds = idsOf([...FIRST_LEARNERS, ...DEDICATED_LEARNERS]);
 const demo = db.courses[0];
 check('cours de démonstration [QA] créé une fois', db.courses.length === 1 && /^\[QA\] /.test(demo?.title ?? ''), demo?.title);
 check('cours: chapitres et contenus que l’apprenant peut terminer', demo?.body.details.chapters.flatMap((ch) => ch.contents).length >= 2, `${demo?.body.details.chapters.length} chapitre(s)`);
 check('cours: aucun lien hors de l’environnement', demo?.body.details.chapters.flatMap((ch) => ch.contents).every((c) => c.type !== 'link' && !c.href));
-check('apprenants: les trois comptes ATP non administrateurs', JSON.stringify([...(db.learners.get(demo?.id) ?? [])].sort()) === JSON.stringify(atpIds.sort()), [...(db.learners.get(demo?.id) ?? [])].join(','));
+check('apprenants: les trois comptes ATP non administrateurs et les cinq apprenants dédiés', JSON.stringify([...(db.learners.get(demo?.id) ?? [])].sort()) === JSON.stringify(atpIds.sort()), [...(db.learners.get(demo?.id) ?? [])].join(','));
+// MAIR-1514: in a flow mapping, an unquoted text is cut at its first comma and its end becomes an unknown key without a value.
+const CONTENT_KEYS = ['title', 'type', 'description', 'duration', 'href', 'required'];
+const cutContents = (yaml) => YAML.parse(yaml).items.flatMap((c) => c.chapters.flatMap((ch) => ch.contents)).filter((c) => Object.keys(c).some((k) => !CONTENT_KEYS.includes(k))).map((c) => c.title);
+const coursesYaml = readFileSync(path.join(ROOT, 'seed/data/courses.yaml'), 'utf8');
+check('MAIR-1514: aucune description de contenu coupée à une virgule', cutContents(coursesYaml).length === 0, cutContents(coursesYaml).join(', '));
+check('MAIR-1514: une description sans guillemets serait détectée', cutContents(coursesYaml.replace(/description: "([^"]*,[^"]*)" \}/g, 'description: $1 }')).length > 0);
+const sentDescriptions = demo?.body.details.chapters.flatMap((ch) => ch.contents).map((c) => c.description) ?? [];
+check('MAIR-1514: descriptions envoyées entières au BFF', sentDescriptions.length > 0 && sentDescriptions.every((d) => d?.endsWith('.')), sentDescriptions.find((d) => !d?.endsWith('.')));
 check('membres des groupes', [...db.members.values()].reduce((n, s) => n + s.size, 0) === 12, `${[...db.members.values()].reduce((n, s) => n + s.size, 0)} adhésions`);
 
 const state = () => JSON.stringify({ u: db.users, g: db.groups, m: [...db.members].map(([k, v]) => [k, [...v]]), c: db.courses, l: [...db.learners].map(([k, v]) => [k, [...v]]) });
@@ -170,6 +182,18 @@ r = await seed('apply');
 check('apprenant désinscrit: réinscrit en une écriture', r.code === 0 && r.writes === 1 && db.learners.get(demo.id).has(atpIds[0]) && db.courses.length === 1, `${r.writes} écriture(s)`);
 check('cours existant jamais modifié', !calls.some((c) => /^(PATCH|DELETE) \/elearning/.test(c)));
 
+// MAIR-1514: an instance seeded with version 4 (dev) has the course, with its cut description, and three learners who used it.
+db.users = db.users.filter((u) => !/seed-atp-apprenant-/.test(u.email));
+db.learners.set(demo.id, new Set(idsOf(FIRST_LEARNERS)));
+demo.body.details.chapters[0].contents[0].description = 'Texte coupé';
+const courseBefore = JSON.stringify(db.courses);
+r = await seed('apply');
+const nowEnrolled = [...db.learners.get(demo.id)];
+check('MAIR-1514: cours déjà présent, les cinq apprenants dédiés sont créés et inscrits', r.code === 0 && idsOf(DEDICATED_LEARNERS).every((id) => nowEnrolled.includes(id)) && nowEnrolled.length === 8, `${nowEnrolled.length} inscrits`);
+check('MAIR-1514: cours déjà présent laissé tel quel (texte coupé compris)', JSON.stringify(db.courses) === courseBefore);
+r = await seed('apply');
+check('MAIR-1514: apply suivant sans écriture', r.code === 0 && r.writes === 0, `${r.writes} écriture(s)`);
+
 // Trace d'un run précédent + objet de l'agent: le seed n'y touche pas.
 db.users.push({ id: 900, email: 'testeur+qa-ab12-visiteur@example.com', first_name: 'QA', last_name: 'Visiteur', roles: [] });
 db.groups.push({ id: 901, name: 'Réunion [QA-ab12]', description: '', owner_id: 1 });
@@ -178,7 +202,7 @@ const users = readFileSync(path.join(tmp, 'seed/data/users.yaml'), 'utf8') + "  
 writeFileSync(path.join(tmp, 'seed/data/users.yaml'), users);
 db.users.find((u) => u.email.includes('seed-maire@')).last_name = 'Modifié';
 r = await seed('apply');
-check('évolution: 1 compte ajouté, 1 nom corrigé', db.users.length === 18 + 1 + 1 && db.users.find((u) => u.email.includes('seed-maire@')).last_name === 'Marchand', `${db.users.length} comptes`);
+check('évolution: 1 compte ajouté, 1 nom corrigé', db.users.length === 23 + 1 + 1 && db.users.find((u) => u.email.includes('seed-maire@')).last_name === 'Marchand', `${db.users.length} comptes`);
 check('traces des runs précédents intactes', db.users.some((u) => u.id === 900) && db.groups.some((g) => g.id === 901));
 check('aucune suppression', !calls.some((c) => c.startsWith('DELETE')));
 
